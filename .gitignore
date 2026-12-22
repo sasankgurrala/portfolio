@@ -1,0 +1,7 @@
+.DS_Store
+
+# original full-resolution photos (site uses optimised copies in assets/img)
+Images/
+
+# local editor/preview config
+.claude/

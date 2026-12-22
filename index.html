@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Studio© — Wedding, Portrait &amp; Editorial Photography</title>
+  <meta name="description" content="Wedding, portrait, candid and editorial photography. A living archive of weddings, celebrations and portraits, told frame by frame.">
+  <meta name="theme-color" content="#f2f1ee">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Studio© — Wedding, Portrait &amp; Editorial Photography">
+  <meta property="og:description" content="A living archive of weddings, celebrations and portraits, told frame by frame.">
+  <meta property="og:image" content="assets/img/vows-03-1200.webp">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="preload" as="image" href="assets/img/vows-03-480.webp">
+</head>
+<body class="is-loading">
+
+  <!-- Intro -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__mark"><span class="js-brand">Studio</span><sup>©</sup></div>
+    <div class="loader__count mono"><span id="loaderCount">000</span></div>
+  </div>
+
+  <!-- Header -->
+  <header class="bar bar--top">
+    <a href="#wall" class="wordmark" aria-label="Home"><span class="js-brand">Studio</span><sup>©</sup></a>
+    <nav class="nav mono" aria-label="Primary">
+      <a href="#wall" data-nav="wall"><span>(A)</span> Wall</a>
+      <a href="#archive" data-nav="archive"><span>(B)</span> Archive</a>
+      <a href="#studio" data-nav="studio"><span>(C)</span> Studio</a>
+    </nav>
+    <div class="clock mono"><span class="js-city">India</span> <span id="clock">00:00:00</span></div>
+  </header>
+
+  <!-- Views -->
+  <main id="app">
+
+    <!-- (A) WALL -->
+    <section class="view view--wall" data-view="wall" aria-label="Photographs">
+      <h1 class="sr-only">Wedding, portrait and editorial photography</h1>
+      <div class="wall" id="wall"><div class="wall__rig" id="rig"></div></div>
+    </section>
+
+    <!-- (B) ARCHIVE -->
+    <section class="view view--archive" data-view="archive" aria-labelledby="archiveTitle">
+      <div class="archive">
+        <div class="archive__head">
+          <h2 class="archive__title serif" id="archiveTitle"><span class="line"><span>Archive</span></span></h2>
+          <p class="archive__intro mono reveal">
+            <span class="js-count">Four</span> stories, <mark class="js-year">2026</mark>. Each told in full, frame by frame.<br>
+            Everything else lives on the wall.
+          </p>
+        </div>
+        <div class="archive__table" role="table" aria-label="Stories">
+          <div class="archive__row archive__row--head mono" role="row">
+            <span role="columnheader">Nº</span>
+            <span role="columnheader">Story</span>
+            <span role="columnheader">Category</span>
+            <span role="columnheader">Date</span>
+            <span role="columnheader">Frames</span>
+            <span role="columnheader" class="ta-r">Contact sheet</span>
+          </div>
+          <div id="archiveRows"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY -->
+    <section class="view view--story" data-view="story" aria-live="polite">
+      <article class="story" id="story"></article>
+      <aside class="rail" id="rail" aria-label="Frames"></aside>
+    </section>
+
+    <!-- (C) STUDIO -->
+    <section class="view view--studio" data-view="studio" aria-labelledby="studioTitle">
+      <div class="studio">
+        <div class="studio__media">
+          <video id="studioVideo" muted loop playsinline preload="none" poster="assets/img/silver-11-1200.webp">
+            <source data-src="assets/video/about.mp4" type="video/mp4">
+          </video>
+          <div class="studio__rec mono"><i></i> Rec — In motion</div>
+          <div class="studio__mark">
+            <span class="js-brand">Studio</span><sup>©</sup>
+            <em class="mono">Est. <span class="js-year">2026</span></em>
+          </div>
+        </div>
+
+        <div class="studio__body">
+          <div class="studio__titlewrap">
+            <h2 class="studio__title serif" id="studioTitle">
+              <span class="line"><span>Quiet light,</span></span>
+              <span class="line line--in"><span>honest moments</span></span>
+            </h2>
+            <span class="mono studio__file">File <span class="muted">©<span class="js-year">2026</span></span></span>
+          </div>
+
+          <dl class="dossier mono reveal">
+            <div class="dossier__row"><dt>Studio</dt><dd><span class="js-brand">Studio</span>. <span class="js-tagline">Wedding, portrait &amp; editorial photography</span>.</dd></div>
+            <div class="dossier__row"><dt>Practice</dt><dd>Weddings, portraits, candid, events. <span class="redact">Mostly people who forget we are there.</span></dd></div>
+            <div class="dossier__row"><dt>Method</dt><dd>Observe first. <span class="redact">Direct only when it matters.</span></dd></div>
+            <div class="dossier__row"><dt>Visibility</dt><dd><span class="redact">Quiet.</span> It is your day, not ours.</dd></div>
+            <div class="dossier__row"><dt>Based</dt><dd><span class="js-city">India</span>. <span class="redact">Travelling for the right story.</span></dd></div>
+            <div class="dossier__row"><dt>Contact</dt><dd><a class="js-email" href="mailto:hello@yourdomain.com">hello@yourdomain.com</a></dd></div>
+            <div class="dossier__row"><dt>Elsewhere</dt><dd><a class="js-ig" href="https://instagram.com/" target="_blank" rel="noopener">Instagram ↗</a> · <a href="#archive">Archive ↗</a></dd></div>
+          </dl>
+
+          <figure class="studio__photo reveal">
+            <div class="frame"><img src="assets/img/after-dark-02-1200.webp" alt="Guests in conversation on the lawn at an evening reception" loading="lazy" decoding="async"></div>
+            <figcaption class="mono">©<span class="js-year">2026</span> — After Dark, Nº III</figcaption>
+          </figure>
+
+          <!-- Enquiry -->
+          <div class="enquire" id="enquire">
+            <div class="enquire__head">
+              <span class="mono muted">Enquiries</span>
+              <h3 class="serif">Tell us about <em>your day.</em></h3>
+            </div>
+            <form class="form mono" id="enquiryForm" novalidate>
+              <label class="form__row"><span>Name</span><input name="name" type="text" autocomplete="name" required placeholder="Your name"></label>
+              <label class="form__row"><span>Email</span><input name="email" type="email" autocomplete="email" required placeholder="you@email.com"></label>
+              <div class="form__row"><span>Occasion</span>
+                <div class="chips" role="radiogroup" aria-label="Occasion">
+                  <label><input type="radio" name="occasion" value="Wedding" checked><i>Wedding</i></label>
+                  <label><input type="radio" name="occasion" value="Portrait"><i>Portrait</i></label>
+                  <label><input type="radio" name="occasion" value="Event"><i>Event</i></label>
+                  <label><input type="radio" name="occasion" value="Editorial"><i>Editorial</i></label>
+                </div>
+              </div>
+              <label class="form__row"><span>Date</span><input name="date" type="text" placeholder="DD / MM / YYYY — or season"></label>
+              <label class="form__row"><span>Place</span><input name="place" type="text" placeholder="City, venue"></label>
+              <label class="form__row form__row--msg"><span>Story</span><textarea name="message" rows="4" placeholder="A few words about you, the day, what matters most."></textarea></label>
+              <div class="form__foot">
+                <span class="form__note muted" id="formNote">We reply within two working days.</span>
+                <button type="submit" class="btn">Send enquiry <span aria-hidden="true">→</span></button>
+              </div>
+            </form>
+          </div>
+
+          <footer class="studio__foot mono">
+            <span>©<span class="js-year">2026</span> <span class="js-brand">Studio</span></span>
+            <span><a class="js-ig" href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a> · <a class="js-email" href="mailto:hello@yourdomain.com">Email</a></span>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bar bar--bottom mono">
+    <div class="bar__left">©<span class="js-year">2026</span> <span class="js-brand">Studio</span></div>
+    <div class="bar__mid" id="hint"></div>
+    <div class="bar__right" id="barRight"></div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photograph viewer" hidden>
+    <div class="lightbox__top mono">
+      <span id="lbFig">Fig.</span>
+      <button class="lightbox__close" id="lbClose">Close <kbd>Esc</kbd></button>
+    </div>
+    <div class="lightbox__stage" id="lbStage">
+      <img id="lbImg" alt="">
+      <button class="lightbox__hit lightbox__hit--prev" id="lbPrev" aria-label="Previous photograph"></button>
+      <button class="lightbox__hit lightbox__hit--next" id="lbNext" aria-label="Next photograph"></button>
+    </div>
+    <div class="lightbox__bottom mono"><span id="lbTitle"></span><span id="lbCount"></span></div>
+  </div>
+
+  <!-- Cursor -->
+  <div class="cursor" id="cursor" aria-hidden="true"><i></i><span class="cursor__label mono" id="cursorLabel"></span></div>
+
+  <noscript>
+    <p style="padding:80px 16px;font-family:monospace">This portfolio needs JavaScript for its interactive gallery. Please enable it to view the work.</p>
+  </noscript>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
