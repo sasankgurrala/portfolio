@@ -30,7 +30,7 @@
   $$(".js-count").forEach((el) => (el.textContent = numberWords[STORIES.length] || STORIES.length));
   $$(".js-email").forEach((el) => { el.href = `mailto:${C.email}`; if (el.textContent.includes("@")) el.textContent = C.email; });
   $$(".js-ig").forEach((el) => (el.href = C.instagram));
-  document.title = `${C.brand}© — ${C.tagline}`;
+  document.title = `${C.brand} — ${C.tagline}`;
 
   /* clock */
   const clockEl = $("#clock");
@@ -584,9 +584,9 @@
     if (r.view === "story") s = renderStory(r.slug);
     if (r.view === "studio") studioEnter();
     setBar(r.view, s ? `${s.date} / ${s.category}` : "");
-    document.title = r.view === "story" ? `${s.title} — ${s.subtitle} · ${C.brand}©`
-      : r.view === "archive" ? `Archive · ${C.brand}©`
-      : r.view === "studio" ? `Studio & Enquiries · ${C.brand}©` : `${C.brand}© — ${C.tagline}`;
+    document.title = r.view === "story" ? `${s.title} — ${s.subtitle} · ${C.brand}`
+      : r.view === "archive" ? `Archive · ${C.brand}`
+      : r.view === "studio" ? `Studio & Enquiries · ${C.brand}` : `${C.brand} — ${C.tagline}`;
 
     document.body.classList.remove("is-leaving");
     requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add("is-shown")));

@@ -5,7 +5,7 @@ const IMG = {"vows":[["vows-01",0.75],["vows-02",0.75],["vows-03",0.75],["vows-0
    SITE CONFIG — replace these with your brand details
    ========================================================== */
 window.CONFIG = {
-  brand: "Studio",                 // wordmark — swap for your brand name
+  brand: "letthemcook.studio",     // wordmark
   tagline: "Wedding, portrait & editorial photography",
   email: "hello@yourdomain.com",   // enquiries are sent here
   phone: "",                       // optional, e.g. "+91 00000 00000"
