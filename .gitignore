@@ -5,3 +5,6 @@ Images/
 
 # local editor/preview config
 .claude/
+
+# original 4K reels (site uses compressed copies in assets/video)
+videos/

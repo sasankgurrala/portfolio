@@ -250,12 +250,52 @@ body.is-leaving #app { opacity: 0; transform: translateY(8px); }
    --------------------------------------------------------- */
 .studio { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
 .studio__media { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #0d0d0d; color: #fff; }
-.studio__media video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.15) brightness(.92); transform: scale(1.04); }
-.studio__media::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.35)); pointer-events: none; }
-.studio__rec { position: absolute; left: var(--pad); top: 48px; z-index: 2; display: flex; align-items: center; gap: 8px; }
+.studio__media::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.45)), linear-gradient(to bottom, rgba(0,0,0,.35), transparent 18%, transparent 80%, rgba(0,0,0,.4)); pointer-events: none; }
+
+/* reel */
+.reel { position: absolute; inset: 0; overflow: hidden; background: #0d0d0d; }
+.reel__v {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.06); filter: saturate(.9) contrast(1.05);
+  transition: opacity 1.2s var(--ease), transform 8s linear;
+}
+.reel.is-on .reel__v.is-front { opacity: 1; transform: scale(1.01); }
+.reel__v.is-in { opacity: 1; z-index: 2; }
+.reel__v.is-out { opacity: 1; z-index: 1; transform: scale(1.12); filter: blur(6px) brightness(.6); transition: transform 1.15s var(--ease-io), filter 1.15s var(--ease-io); }
+
+.fx-wipe    { animation: fx-wipe 1.15s var(--ease-io) both; }
+.fx-iris    { animation: fx-iris 1.15s var(--ease-io) both; }
+.fx-split   { animation: fx-split 1.15s var(--ease-io) both; }
+.fx-shutter { animation: fx-shutter 1.15s var(--ease-io) both; }
+.fx-cut     { animation: none; }
+@keyframes fx-wipe    { from { clip-path: inset(100% 0 0 0); transform: scale(1.18) translateY(6%); } to { clip-path: inset(0 0 0 0); transform: scale(1.01); } }
+@keyframes fx-iris    { from { clip-path: circle(0% at 50% 55%); transform: scale(1.3); filter: brightness(1.8); } to { clip-path: circle(85% at 50% 55%); transform: scale(1.01); filter: brightness(1); } }
+@keyframes fx-split   { from { clip-path: inset(0 50% 0 50%); transform: scale(1.2); } to { clip-path: inset(0 0 0 0); transform: scale(1.01); } }
+@keyframes fx-shutter { 0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transform: scale(1.15) skewX(-4deg); filter: brightness(2); }
+                        100% { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); transform: scale(1.01) skewX(0); filter: brightness(1); } }
+
+/* light leak + grain that flare during a transition */
+.reel__leak { position: absolute; inset: -20%; z-index: 3; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(40% 35% at 30% 40%, rgba(255,150,60,.85), transparent 70%), radial-gradient(35% 40% at 75% 65%, rgba(255,60,90,.6), transparent 70%); }
+.reel.is-leak .reel__leak { animation: leak 1.2s var(--ease) both; }
+@keyframes leak { 0% { opacity: 0; transform: translateX(-12%) scale(.9); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateX(14%) scale(1.15); } }
+.reel__grain { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain .6s steps(4) infinite; }
+@keyframes grain { 0% { transform: translate(0,0); } 25% { transform: translate(-3%,2%); } 50% { transform: translate(2%,-3%); } 75% { transform: translate(-2%,-1%); } }
+
+.reel__tc { opacity: .7; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.reel__bars { position: absolute; left: var(--pad); right: var(--pad); top: 72px; z-index: 4; display: flex; gap: 4px; }
+.reel__bars span { flex: 1; height: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
+.reel__bars i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
+.reel__ctrl { position: absolute; right: var(--pad); bottom: 50px; z-index: 4; display: flex; gap: 6px; }
+.reel__ctrl button { color: #fff; border: 1px solid rgba(255,255,255,.5); padding: 3px 8px; backdrop-filter: blur(6px); background: rgba(0,0,0,.2); transition: background .3s, color .3s; }
+.reel__ctrl button:hover, .reel__ctrl button[aria-pressed="true"] { background: #fff; color: #000; }
+.studio__mark { pointer-events: none; text-shadow: 0 2px 30px rgba(0,0,0,.35); }
+.studio__rec { position: absolute; left: var(--pad); top: 48px; z-index: 4; display: flex; align-items: center; gap: 8px; }
 .studio__rec i { width: 7px; height: 7px; border-radius: 50%; background: #e0352b; animation: blink 1.4s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.studio__mark { position: absolute; left: 6%; top: 50%; transform: translateY(-50%); z-index: 2; font-family: var(--serif); font-size: clamp(34px, 4vw, 64px); letter-spacing: -.04em; line-height: 1; }
+.studio__mark { position: absolute; left: 6%; top: 50%; transform: translateY(-50%); z-index: 4; font-family: var(--serif); font-size: clamp(34px, 4vw, 64px); letter-spacing: -.04em; line-height: 1; }
 .studio__mark em { display: block; width: max-content; margin: 6px 0 0 auto; font-style: normal; font-size: 10px; background: #fff; color: #000; padding: 1px 5px; letter-spacing: .06em; }
 
 .studio__body { padding: 70px clamp(16px, 4vw, 44px) 30px; }

@@ -101,3 +101,11 @@ window.STORIES = [
     images: IMG_NEW["off-duty"]
   }
 ];
+
+/* ==========================================================
+   REELS — motion on the Studio page, played in order
+   ========================================================== */
+window.REELS = [
+  { src: "assets/video/reel-01.mp4", poster: "assets/video/reel-01.webp" },
+  { src: "assets/video/reel-02.mp4", poster: "assets/video/reel-02.webp" }
+];

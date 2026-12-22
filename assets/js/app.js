@@ -509,12 +509,105 @@
   /* =========================================================
      (C) STUDIO
      ========================================================= */
-  const video = $("#studioVideo");
-  function studioEnter() {
-    const src = $("source", video);
-    if (src.dataset.src && !src.src) { src.src = src.dataset.src; video.load(); }
-    video.play().catch(() => {});
-  }
+  /* reel player — plays each clip, then hands over to the next with
+     a rotating set of transitions (wipe · iris · split · shutter) */
+  const reel = (() => {
+    const box = $("#reel");
+    const REELS = window.REELS || [];
+    const vids = $$(".reel__v", box);
+    const bars = $("#reelBars"), tc = $("#reelTc"), label = $("#reelLabel");
+    const soundBtn = $("#reelSound");
+    const FX = ["wipe", "iris", "split", "shutter"];
+    const LEAD = 0.9; // seconds before the end that the next clip comes in
+    let cur = 0, front = 0, fx = 0, busy = false, on = false, muted = true, inited = false;
+
+    bars.innerHTML = REELS.map(() => "<span><i></i></span>").join("");
+    const fills = $$("i", bars);
+
+    function load(v, i) {
+      const r = REELS[i];
+      if (v.dataset.i !== String(i)) { v.dataset.i = i; v.poster = r.poster; v.src = r.src; v.load(); }
+      v.muted = muted;
+    }
+    function setMeta(i) {
+      label.textContent = `Rec — Reel ${pad(i + 1)}`;
+      fills.forEach((f, j) => { f.style.transform = `scaleX(${j < i ? 1 : 0})`; });
+    }
+    function tick() {
+      if (!on) return;
+      const v = vids[front];
+      if (v.duration) {
+        const t = v.currentTime;
+        fills[cur].style.transform = `scaleX(${Math.min(1, t / v.duration)})`;
+        const s = Math.floor(t), f = Math.floor((t - s) * 30);
+        tc.textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}:${pad(f)}`;
+        if (!busy && REELS.length > 1 && v.duration - t < LEAD) next();
+        if (REELS.length === 1 && v.duration - t < 0.05) { v.currentTime = 0; }
+      }
+      requestAnimationFrame(tick);
+    }
+    function next() {
+      if (busy || REELS.length < 2) return;
+      busy = true;
+      const n = (cur + 1) % REELS.length;
+      const inV = vids[1 - front], outV = vids[front];
+      load(inV, n);
+      inV.currentTime = 0;
+      inV.play().catch(() => {});
+      const kind = reduced ? "cut" : FX[fx++ % FX.length];
+      box.dataset.fx = kind;
+      inV.classList.add("is-in", `fx-${kind}`);
+      outV.classList.add("is-out");
+      box.classList.remove("is-leak"); void box.offsetWidth; box.classList.add("is-leak");
+      if (!muted) fadeAudio(outV, inV);
+      if (n === 0) fills.forEach((f) => (f.style.transform = "scaleX(0)"));
+      setTimeout(() => {
+        outV.pause();
+        outV.classList.remove("is-front", "is-out");
+        inV.classList.remove("is-in", `fx-${kind}`);
+        inV.classList.add("is-front");
+        front = 1 - front; cur = n; setMeta(cur); busy = false;
+        // warm the clip after this one
+        const after = vids[1 - front]; load(after, (cur + 1) % REELS.length); after.preload = "auto";
+      }, reduced ? 50 : 1150);
+    }
+    function fadeAudio(a, b) {
+      b.volume = 0;
+      const t0 = performance.now();
+      (function step() {
+        const k = Math.min(1, (performance.now() - t0) / 1000);
+        a.volume = 1 - k; b.volume = k;
+        if (k < 1) requestAnimationFrame(step);
+      })();
+    }
+    function start() {
+      if (!REELS.length) return;
+      if (!inited) {
+        inited = true;
+        load(vids[0], 0); setMeta(0);
+        if (REELS.length > 1) { load(vids[1], 1); }
+      }
+      if (on) return;
+      on = true;
+      vids[front].play().catch(() => {});
+      box.classList.add("is-on");
+      requestAnimationFrame(tick);
+    }
+    function stop() { on = false; vids.forEach((v) => v.pause()); box.classList.remove("is-on"); }
+
+    soundBtn.addEventListener("click", () => {
+      muted = !muted;
+      vids.forEach((v) => { v.muted = muted; v.volume = 1; });
+      soundBtn.setAttribute("aria-pressed", String(!muted));
+      $("span", soundBtn).textContent = muted ? "off" : "on";
+      if (!muted) vids[front].play().catch(() => {});
+    });
+    $("#reelNext").addEventListener("click", next);
+    box.addEventListener("click", next);
+    document.addEventListener("visibilitychange", () => { if (!on) return; document.hidden ? vids[front].pause() : vids[front].play().catch(() => {}); });
+    return { start, stop };
+  })();
+  function studioEnter() { reel.start(); }
   // touch screens: tap a dossier row to reveal its redacted words
   $$(".dossier__row").forEach((r) => r.addEventListener("click", (e) => { if (!e.target.closest("a")) r.classList.toggle("is-open"); }));
   if (!fine) $$(".js-hint-verb").forEach((el) => (el.textContent = "Tap"));
@@ -566,7 +659,7 @@
 
     // leave
     if (route.view === "wall") wall.stop();
-    if (route.view === "studio") video.pause();
+    if (route.view === "studio") reel.stop();
     if (route.view) views[route.view].classList.remove("is-current", "is-shown");
     clearTimeout(flipTimer);
     rail.classList.remove("is-on");
