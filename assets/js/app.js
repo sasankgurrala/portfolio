@@ -9,7 +9,8 @@
   const STORIES = window.STORIES;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const IMG = (f, size = 480) => `assets/img/${f}-${size}.webp`;
+  const IMG_V = 14; // bump when images in assets/img are replaced
+  const IMG = (f, size = 480) => `assets/img/${f}-${size}.webp?v=${IMG_V}`;
   const pad = (n) => String(n).padStart(2, "0");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
