@@ -754,7 +754,10 @@
     // leave
     if (route.view === "wall") wall.stop();
     if (route.view === "studio") reel.stop();
-    if (route.view) views[route.view].classList.remove("is-current", "is-shown");
+    if (route.view) {
+      views[route.view].classList.remove("is-current", "is-shown");
+      $$(".line.is-done", views[route.view]).forEach((l) => l.classList.remove("is-done"));
+    }
     clearTimeout(flipTimer);
     rail.classList.remove("is-on");
     labelLock = false; setLabel(""); cursor.classList.remove("is-link");
@@ -795,6 +798,12 @@
     const top = fig.getBoundingClientRect().top + scrollY - Math.max(60, (innerHeight - fig.offsetHeight) / 2);
     scrollTo({ top, behavior: smooth && !reduced ? "smooth" : "auto" });
   }
+
+  // after a heading's line reveal finishes, lift its mask so nothing stays cropped
+  document.addEventListener("transitionend", (e) => {
+    const line = e.target.parentElement;
+    if (e.propertyName === "transform" && line && line.classList.contains("line") && e.target.closest(".is-shown")) line.classList.add("is-done");
+  });
 
   addEventListener("hashchange", () => go(false));
   addEventListener("keydown", (e) => {
