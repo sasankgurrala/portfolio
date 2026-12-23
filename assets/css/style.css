@@ -160,6 +160,12 @@ body.is-leaving #app { opacity: 0; transform: translateY(8px); }
 .wall.is-dragging .tile .face { transition: opacity .8s var(--ease); transform: none; box-shadow: none; }
 .wall.is-dragging .tile__cap, .wall.is-dragging .tile__ig { opacity: 0; }
 
+/* touch: swipe parallax and finger-sized Instagram target */
+.wall.is-touch .tile img { transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.12); }
+.wall.is-touch .tile__ig { padding: 12px 16px; margin-bottom: -9px; }
+.wall.is-touch .tile .face { transition: transform .6s var(--ease), opacity .6s var(--ease); }
+html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-behavior: none; }
+
 /* intro: tiles gather from the centre */
 .tile.is-intro .face { opacity: 0; transform: translate(var(--ix), var(--iy)) scale(.35); transition: none; }
 .tile.is-intro.is-go .face {

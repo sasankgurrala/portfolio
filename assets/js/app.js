@@ -99,6 +99,7 @@
      ========================================================= */
   const wall = (() => {
     const el = $("#wall"), rig = $("#rig");
+    if (!fine) el.classList.add("is-touch");
     const N = ALL.length;
     // seeded shuffle so the wall reads like a contact sheet, not a sequence
     let seed = 7;
@@ -173,6 +174,7 @@
     }
 
     function rebuild(intro) {
+      st.snap = null;
       for (const t of st.tiles.values()) t.remove();
       st.tiles.clear();
       measure();
@@ -201,13 +203,46 @@
       if (st.keys.has("ArrowUp")) st.vy += kspeed;
       if (st.keys.has("ArrowDown")) st.vy -= kspeed;
       if (!st.drag) { st.tx += st.vx; st.ty += st.vy; st.vx *= 0.92; st.vy *= 0.92; }
+      if (!fine && !st.drag && !st.intro) settle();
       const dx = st.tx - st.ox, dy = st.ty - st.oy;
+      let mx = 0, my = 0;
       if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
-        st.ox += dx * (st.drag ? 0.5 : 0.16); st.oy += dy * (st.drag ? 0.5 : 0.16);
+        mx = dx * (st.drag ? 0.5 : 0.16); my = dy * (st.drag ? 0.5 : 0.16);
+        st.ox += mx; st.oy += my;
         layout();
         if (fine && !st.drag && st.ptr) hitTest();
       }
+      if (!fine) parallax(mx, my);
       requestAnimationFrame(frame);
+    }
+
+    /* ---- touch: no hover, so the frame that comes to rest in the centre takes the spotlight ---- */
+    const centreKey = (x, y) => [Math.round(-x / st.cw), Math.round(-y / st.ch)];
+    function focusTile(c, r) {
+      st.tx = -c * st.cw; st.ty = -r * st.ch; st.vx = st.vy = 0;
+      st.snap = [c, r];
+      if (st.hover && st.hover.dataset.key !== c + "," + r) clearHover();
+    }
+    function settle() {
+      const coasting = Math.abs(st.vx) > 0.35 || Math.abs(st.vy) > 0.35;
+      if (coasting) { st.snap = null; if (st.hover) clearHover(); return; }
+      // the swipe has died down: glide the nearest frame to the centre
+      if (!st.snap) focusTile(...centreKey(st.tx, st.ty));
+      if (Math.hypot(st.tx - st.ox, st.ty - st.oy) < 8) {
+        const t = st.tiles.get(st.snap[0] + "," + st.snap[1]);
+        if (t) setHover(t);
+      }
+    }
+    // photos drift a little against the swipe, like looking through a window
+    let pxLast = 0, pyLast = 0;
+    function parallax(mx, my) {
+      const lim = st.tw * 0.05;
+      const px = Math.max(-lim, Math.min(lim, -mx * 0.35)), py = Math.max(-lim, Math.min(lim, -my * 0.35));
+      const sx = pxLast + (px - pxLast) * 0.2, sy = pyLast + (py - pyLast) * 0.2;
+      if (Math.abs(sx - pxLast) < 0.02 && Math.abs(sy - pyLast) < 0.02) return;
+      pxLast = sx; pyLast = sy;
+      rig.style.setProperty("--px", sx.toFixed(2) + "px");
+      rig.style.setProperty("--py", sy.toFixed(2) + "px");
     }
 
     function start(intro) {
@@ -298,6 +333,16 @@
       st.vx *= 1.4; st.vy *= 1.4;
     });
     el.addEventListener("click", (e) => { if (st.moved) { e.preventDefault(); st.moved = false; } }, true);
+    // touch: the first tap brings a frame to the centre and lights it, the second opens it
+    el.addEventListener("click", (e) => {
+      if (fine || e.defaultPrevented) return;
+      const t = e.target.closest(".tile");
+      if (t && t === st.hover) return; // open the story, or the Instagram tag
+      e.preventDefault(); e.stopPropagation();
+      const x = e.clientX - innerWidth / 2 - st.ox, y = e.clientY - innerHeight / 2 - st.oy;
+      const c = Math.round(x / st.cw), r = Math.round(y / st.ch);
+      if (st.tiles.has(c + "," + r)) focusTile(c, r);
+    }, true);
     el.addEventListener("dragstart", (e) => e.preventDefault());
 
     /* wheel / trackpad pans */
