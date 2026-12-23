@@ -137,10 +137,26 @@ body.is-leaving #app { opacity: 0; transform: translateY(8px); }
 }
 .tile img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; opacity: 0; transition: opacity .6s var(--ease); }
 .tile img.is-loaded { opacity: 1; }
-.wall.is-hovering .tile:not(.is-hover) .face { filter: saturate(.85) brightness(.96); }
 .tile.is-hover { z-index: 5; }
-.tile.is-hover .face { transform: scale(1.14); box-shadow: 0 0 0 7px var(--paper), 0 18px 40px rgba(0,0,0,.18); }
+/* the ring around the hovered frame steps aside */
+.tile.is-clear { pointer-events: none; }
+.tile.is-clear .face { opacity: 0; transform: scale(.94); transition: opacity .45s var(--ease), transform .6s var(--ease); }
+.tile__cap {
+  position: absolute; left: 50%; top: 100%; margin-top: 3px; white-space: nowrap;
+  font-size: 4.25px; line-height: 1; letter-spacing: .06em; color: var(--ink); opacity: 0; transform: translate(-50%, -3px);
+  transition: opacity .35s var(--ease), transform .45s var(--ease); pointer-events: none;
+}
+.tile.is-hover .tile__cap { opacity: 1; transform: translate(-50%, 0); transition-delay: .08s; }
+/* tiny type, so the tag gets padding to stay easy to click */
+.tile__ig {
+  position: absolute; left: 50%; bottom: 100%; margin-bottom: -1px; padding: 4px 8px; white-space: nowrap;
+  font-size: 4.25px; line-height: 1; letter-spacing: .06em; color: var(--ink); opacity: 0; transform: translate(-50%, 3px); pointer-events: none;
+  transition: opacity .35s var(--ease), transform .45s var(--ease);
+}
+.tile.is-hover .tile__ig { opacity: .5; transform: translate(-50%, 0); pointer-events: auto; transition-delay: .12s; }
+.tile.is-hover .tile__ig:hover { opacity: 1; text-decoration: underline; text-underline-offset: 1px; }
 .wall.is-dragging .tile .face { transition: opacity .8s var(--ease); transform: none; box-shadow: none; }
+.wall.is-dragging .tile__cap, .wall.is-dragging .tile__ig { opacity: 0; }
 
 /* intro: tiles gather from the centre */
 .tile.is-intro .face { opacity: 0; transform: translate(var(--ix), var(--iy)) scale(.35); transition: none; }

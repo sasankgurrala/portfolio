@@ -22,6 +22,7 @@
   /* ---------------------------------------------------------
      Brand / config
      --------------------------------------------------------- */
+  const IG_HANDLE = "@" + C.instagram.replace(/\/+$/, "").split("/").pop();
   const numberWords = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
   $$(".js-brand").forEach((el) => (el.textContent = C.brand));
   $$(".js-year").forEach((el) => (el.textContent = C.year));
@@ -136,6 +137,7 @@
       a.href = `#story/${p.s.slug}/${p.i + 1}`;
       a.setAttribute("aria-label", `${p.s.title} — frame ${p.i + 1}`);
       a.dataset.label = `${p.s.num} · ${p.s.title} — Fig. ${pad(p.i + 1)}`;
+      a.dataset.key = c + "," + r;
       a.draggable = false;
       const face = document.createElement("div"); face.className = "face";
       const img = new Image();
@@ -143,6 +145,12 @@
       img.onload = () => img.classList.add("is-loaded");
       img.src = IMG(p.f, 480);
       face.appendChild(img); a.appendChild(face);
+      const cap = document.createElement("span");
+      cap.className = "tile__cap mono"; cap.textContent = `${p.s.num} · ${p.s.title}`;
+      a.appendChild(cap);
+      const ig = document.createElement("span");
+      ig.className = "tile__ig mono"; ig.textContent = IG_HANDLE + " ↗"; ig.setAttribute("aria-hidden", "true");
+      a.appendChild(ig);
       a.style.width = st.tw + "px"; a.style.height = st.th + "px";
       return a;
     }
@@ -197,6 +205,7 @@
       if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
         st.ox += dx * (st.drag ? 0.5 : 0.16); st.oy += dy * (st.drag ? 0.5 : 0.16);
         layout();
+        if (fine && !st.drag && st.ptr) hitTest();
       }
       requestAnimationFrame(frame);
     }
@@ -209,24 +218,62 @@
     }
     function stop() { st.active = false; document.body.style.overflow = ""; clearHover(); }
 
-    /* hover label */
+    /* hover spotlight: the 8 neighbours step aside so one frame stands alone */
+    const RING = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+    let cleared = [];
+    function unclear() { cleared.forEach((n) => n.classList.remove("is-clear")); cleared = []; }
     function clearHover() {
       if (st.hover) st.hover.classList.remove("is-hover");
+      unclear();
       st.hover = null; el.classList.remove("is-hovering");
       labelLock = false; setLabel("");
     }
-    rig.addEventListener("pointerover", (e) => {
-      if (st.drag && st.moved) return;
-      const t = e.target.closest(".tile");
-      if (!t || t === st.hover) return;
+    function setHover(t) {
+      if (t === st.hover) return;
       if (st.hover) st.hover.classList.remove("is-hover");
+      unclear();
       st.hover = t; t.classList.add("is-hover"); el.classList.add("is-hovering");
-      if (fine) { labelLock = true; cursor.classList.add("is-link"); setLabel(t.dataset.label); }
+      const [c, r] = t.dataset.key.split(",").map(Number);
+      RING.forEach(([dc, dr]) => {
+        const n = st.tiles.get(c + dc + "," + (r + dr));
+        if (n) { n.classList.add("is-clear"); cleared.push(n); }
+      });
+      if (fine) { labelLock = true; cursor.classList.add("is-link"); setLabel("Open"); }
+    }
+    // which tile sits under the pointer, from grid maths (cleared tiles ignore the mouse)
+    function hitTest() {
+      // keep the spotlight while the pointer travels up to the Instagram tag
+      if (st.hover && st.hover.isConnected) {
+        const a = st.hover.getBoundingClientRect(), b = st.hover.querySelector(".tile__ig").getBoundingClientRect();
+        const l = Math.min(a.left, b.left) - 4, rr = Math.max(a.right, b.right) + 4, tp = Math.min(a.top, b.top) - 4, bt = a.bottom;
+        if (st.ptr.x >= l && st.ptr.x <= rr && st.ptr.y >= tp && st.ptr.y <= bt) {
+          const onIg = st.ptr.x >= b.left - 4 && st.ptr.x <= b.right + 4 && st.ptr.y >= b.top - 4 && st.ptr.y <= b.bottom + 4;
+          if (fine) setLabel(onIg ? "Instagram" : "Open");
+          return;
+        }
+      }
+      const x = st.ptr.x - innerWidth / 2 - st.ox, y = st.ptr.y - innerHeight / 2 - st.oy;
+      const c = Math.round(x / st.cw), r = Math.round(y / st.ch);
+      const inside = Math.abs(x - c * st.cw) <= st.tw / 2 && Math.abs(y - r * st.ch) <= st.th / 2;
+      const t = inside && st.tiles.get(c + "," + r);
+      if (t) setHover(t); else if (st.hover) clearHover();
+    }
+    // the Instagram tag sits inside the tile link: open Instagram instead of the story
+    rig.addEventListener("click", (e) => {
+      if (!e.target.closest(".tile__ig")) return;
+      const wasDrag = e.defaultPrevented; // the wall cancels clicks that end a drag
+      e.preventDefault(); e.stopPropagation();
+      if (!wasDrag) window.open(C.instagram, "_blank", "noopener");
     });
-    rig.addEventListener("pointerout", (e) => {
-      const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".tile");
-      if (!to) clearHover();
-    });
+    // over/out fire late as tiles slide under a still cursor: re-check the grid instead
+    const recheck = () => { if (fine && st.active && st.ptr && !(st.drag && st.moved)) hitTest(); };
+    rig.addEventListener("pointerover", recheck);
+    el.addEventListener("pointermove", (e) => {
+      st.ptr = { x: e.clientX, y: e.clientY };
+      if (fine && !st.drag && st.active) hitTest();
+    }, { passive: true });
+    el.addEventListener("pointerleave", () => { st.ptr = null; clearHover(); });
+    rig.addEventListener("pointerout", recheck);
 
     /* drag */
     el.addEventListener("pointerdown", (e) => {
