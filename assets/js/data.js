@@ -6,9 +6,10 @@ const IMG = {"cu2":[["cu2-01",0.75],["cu2-02",0.75],["cu2-03",0.751],["cu2-04",0
 window.CONFIG = {
   brand: "letthemcook.studio",     // wordmark
   tagline: "Wedding, portrait & editorial photography",
-  email: "hello@yourdomain.com",   // enquiries are sent here
+  email: "letthemcook.studio@gmail.com",   // enquiries are sent here
   phone: "",                       // optional, e.g. "+91 00000 00000"
-  instagram: "https://instagram.com/",
+  instagram: "https://instagram.com/letthemcook.studio",
+  website: "https://letthemcook.studio",
   city: "India",                   // shown next to the live clock
   timezone: "Asia/Kolkata",
   year: 2026
