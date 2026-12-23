@@ -1,5 +1,4 @@
-const IMG_NEW = {"heirloom":[["heirloom-01",0.75],["heirloom-02",0.7972],["heirloom-03",0.75],["heirloom-04",0.75],["heirloom-05",0.75],["heirloom-06",0.6963],["heirloom-07",0.75],["heirloom-08",0.8153],["heirloom-09",0.6706],["heirloom-10",0.75],["heirloom-11",0.75],["heirloom-12",0.75],["heirloom-13",0.75],["heirloom-14",0.75],["heirloom-15",0.75],["heirloom-16",0.75],["heirloom-17",0.75],["heirloom-18",0.75],["heirloom-19",0.592],["heirloom-20",0.75],["heirloom-21",0.75]],"silk-stage":[["silk-stage-01",0.6668],["silk-stage-02",1.0],["silk-stage-03",0.6668],["silk-stage-04",0.6667],["silk-stage-05",0.8101],["silk-stage-06",0.8],["silk-stage-07",0.6765]],"onegolf":[["onegolf-01",0.7966],["onegolf-02",0.6657],["onegolf-03",0.9324],["onegolf-04",0.9326],["onegolf-05",0.75],["onegolf-06",0.751],["onegolf-07",0.75],["onegolf-08",0.9845],["onegolf-09",2.6807],["onegolf-10",0.7146],["onegolf-11",0.9495],["onegolf-12",0.7997],["onegolf-13",1.3213],["onegolf-14",0.8043],["onegolf-15",0.6675]],"off-duty":[["off-duty-01",0.75],["off-duty-02",0.75],["off-duty-03",0.75]]};
-const IMG = {"vows":[["vows-01",0.75],["vows-02",0.75],["vows-03",0.75],["vows-04",0.75],["vows-05",0.75],["vows-06",0.75],["vows-07",0.75],["vows-08",0.75],["vows-09",0.75],["vows-10",0.75],["vows-11",0.75],["vows-12",0.75],["vows-13",0.75],["vows-14",0.75],["vows-15",0.75],["vows-16",0.75],["vows-17",0.75],["vows-18",0.75],["vows-19",0.75],["vows-20",0.75]],"silver":[["silver-01",0.75],["silver-02",0.75],["silver-03",0.75],["silver-04",0.75],["silver-05",0.75],["silver-06",0.75],["silver-07",1.3333],["silver-08",0.75],["silver-09",0.75],["silver-10",0.75],["silver-11",0.75]],"after-dark":[["after-dark-01",0.75],["after-dark-02",1.1991],["after-dark-03",0.75],["after-dark-04",0.75],["after-dark-05",0.75],["after-dark-06",0.75],["after-dark-07",0.75],["after-dark-08",0.75],["after-dark-09",0.75],["after-dark-10",0.75],["after-dark-11",0.75],["after-dark-12",0.75]],"swetha":[["swetha-01",0.75],["swetha-02",0.75],["swetha-03",0.75],["swetha-04",0.75],["swetha-05",1.3333],["swetha-06",0.75],["swetha-07",0.75],["swetha-08",0.75],["swetha-09",0.75],["swetha-10",0.75],["swetha-11",0.7401],["swetha-12",0.6667],["swetha-13",0.75]]};
+const IMG = {"cu2":[["cu2-01",0.75],["cu2-02",0.75],["cu2-03",0.751],["cu2-04",0.75],["cu2-05",0.751],["cu2-06",0.75],["cu2-07",1.3333],["cu2-08",0.75],["cu2-09",0.75],["cu2-10",0.75],["cu2-11",0.75],["cu2-12",0.751],["cu2-13",0.75],["cu2-14",0.75],["cu2-15",0.75]],"onegolf":[["onegolf-01",0.7966],["onegolf-02",0.6657],["onegolf-03",0.9326],["onegolf-04",0.75],["onegolf-05",0.751],["onegolf-06",0.75],["onegolf-07",0.9845],["onegolf-08",2.6807],["onegolf-09",0.7146],["onegolf-10",0.9495],["onegolf-11",0.7997],["onegolf-12",1.3213],["onegolf-13",0.8043],["onegolf-14",0.6675],["onegolf-15",0.5669]],"off-duty":[["off-duty-01",0.75],["off-duty-02",0.75],["off-duty-03",0.75],["off-duty-04",0.75]],"swetha":[["swetha-01",0.75],["swetha-02",0.75],["swetha-03",1.3333],["swetha-04",0.75],["swetha-05",0.75],["swetha-06",0.75],["swetha-07",0.75],["swetha-08",0.75],["swetha-09",0.75],["swetha-10",0.7401],["swetha-11",0.6667]],"heirloom":[["heirloom-01",0.75],["heirloom-02",0.7972],["heirloom-03",0.75],["heirloom-04",0.7642],["heirloom-05",0.7642],["heirloom-06",0.75],["heirloom-07",0.75],["heirloom-08",0.6963],["heirloom-09",0.75],["heirloom-10",0.75],["heirloom-11",0.75],["heirloom-12",0.7122],["heirloom-13",0.75],["heirloom-14",0.8153],["heirloom-15",1.3333],["heirloom-16",0.6706],["heirloom-17",0.75],["heirloom-18",0.75],["heirloom-19",0.75],["heirloom-20",0.75],["heirloom-21",1.3333],["heirloom-22",0.75],["heirloom-23",0.75],["heirloom-24",0.75],["heirloom-25",0.7692],["heirloom-26",0.75],["heirloom-27",0.75],["heirloom-28",0.6054],["heirloom-29",0.75],["heirloom-30",0.75],["heirloom-31",0.75],["heirloom-32",0.5615],["heirloom-33",0.5823],["heirloom-34",0.75],["heirloom-35",0.75],["heirloom-36",0.592],["heirloom-37",0.592],["heirloom-38",0.75],["heirloom-39",0.75],["heirloom-40",0.75],["heirloom-41",0.75],["heirloom-42",0.75],["heirloom-43",0.75]],"silk-stage":[["silk-stage-01",0.8101],["silk-stage-02",0.8],["silk-stage-03",1.3333],["silk-stage-04",0.75],["silk-stage-05",1.3333],["silk-stage-06",0.75]],"vows":[["vows-01",0.75],["vows-02",0.75],["vows-03",0.75],["vows-04",0.75],["vows-05",0.75],["vows-06",0.75],["vows-07",0.75],["vows-08",0.75],["vows-09",0.9987],["vows-10",0.7533],["vows-11",0.75],["vows-12",0.75],["vows-13",0.7046],["vows-14",0.75],["vows-15",0.75],["vows-16",0.75],["vows-17",0.8456],["vows-18",0.9564],["vows-19",1.0263],["vows-20",0.75],["vows-21",0.75],["vows-22",0.75],["vows-23",0.75],["vows-24",0.75],["vows-25",1.1111],["vows-26",0.75],["vows-27",0.75],["vows-28",0.8708],["vows-29",0.75],["vows-30",0.7163],["vows-31",0.75],["vows-32",0.8837],["vows-33",0.75],["vows-34",0.7077],["vows-35",0.9211],["vows-36",0.9492],["vows-37",0.75],["vows-38",0.7094],["vows-39",0.75]],"silver":[["silver-01",0.8139],["silver-02",2.2576],["silver-03",0.75],["silver-04",0.8174],["silver-05",0.75],["silver-06",0.7658],["silver-07",1.3333],["silver-08",0.8367],["silver-09",0.7882],["silver-10",0.5426],["silver-11",0.75],["silver-12",0.7143]],"after-dark":[["after-dark-01",0.6449],["after-dark-02",1.1991],["after-dark-03",0.75],["after-dark-04",0.75],["after-dark-05",0.75],["after-dark-06",0.75],["after-dark-07",0.75],["after-dark-08",0.75],["after-dark-09",0.75],["after-dark-10",0.75],["after-dark-11",0.75],["after-dark-12",0.75],["after-dark-13",0.75],["after-dark-14",0.75],["after-dark-15",0.75]]};
 
 /* ==========================================================
    SITE CONFIG — replace these with your brand details
@@ -68,27 +67,27 @@ window.STORIES = [
     sub: "Studio · Monochrome & Colour",
     date: "07 Dec 2026",
     quote: ["Woven by hand,", "and <b>worn like memory</b>."],
-    images: IMG_NEW.heirloom
+    images: IMG.heirloom
   },
   {
     slug: "silk-stage", num: "VI",
     title: "Silk & Stage",
-    subtitle: "Portraits & Runway",
+    subtitle: "Portraits",
     category: "Fashion",
-    sub: "Studio · Runway",
+    sub: "Studio · Portrait",
     date: "Dec 2026",
     quote: ["One step into the light,", "and <b>the room holds its breath</b>."],
-    images: IMG_NEW["silk-stage"]
+    images: IMG["silk-stage"]
   },
   {
     slug: "onegolf", num: "VII",
     title: "OneGolf",
     subtitle: "#OGTurns5",
-    category: "Events",
+    category: "Pubs & Breweries",
     sub: "Brand · Nightlife",
     date: "12—13 Dec 2026",
     quote: ["Floodlights, fairways,", "and <b>a crowd that stayed late</b>."],
-    images: IMG_NEW.onegolf
+    images: IMG.onegolf
   },
   {
     slug: "off-duty", num: "VIII",
@@ -98,7 +97,17 @@ window.STORIES = [
     sub: "Outdoor · Daylight",
     date: "29 Oct 2026",
     quote: ["Sunglasses on,", "and <b>nowhere to be</b>."],
-    images: IMG_NEW["off-duty"]
+    images: IMG["off-duty"]
+  },
+  {
+    slug: "cu2", num: "IX",
+    title: "CU2",
+    subtitle: "Behind the Bar",
+    category: "Pubs & Breweries",
+    sub: "Brewery · Nightlife",
+    date: "Dec 2026",
+    quote: ["Neon, copper taps,", "and <b>a pour worth waiting for</b>."],
+    images: IMG.cu2
   }
 ];
 
