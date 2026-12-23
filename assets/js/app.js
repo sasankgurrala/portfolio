@@ -151,7 +151,7 @@
       const ig = document.createElement("span");
       ig.className = "tile__ig mono"; ig.textContent = IG_HANDLE + " ↗"; ig.setAttribute("aria-hidden", "true");
       a.appendChild(ig);
-      a.style.width = st.tw + "px"; a.style.height = st.th + "px";
+      a.style.width = st.tw + "px"; a.style.height = st.th + "px"; a.style.setProperty("--h", st.th + "px");
       return a;
     }
 
@@ -244,7 +244,8 @@
     function hitTest() {
       // keep the spotlight while the pointer travels up to the Instagram tag
       if (st.hover && st.hover.isConnected) {
-        const a = st.hover.getBoundingClientRect(), b = st.hover.querySelector(".tile__ig").getBoundingClientRect();
+        // the photo is scaled up while spotlighted, so measure its face, not the tile box
+        const a = st.hover.querySelector(".face").getBoundingClientRect(), b = st.hover.querySelector(".tile__ig").getBoundingClientRect();
         const l = Math.min(a.left, b.left) - 4, rr = Math.max(a.right, b.right) + 4, tp = Math.min(a.top, b.top) - 4, bt = a.bottom;
         if (st.ptr.x >= l && st.ptr.x <= rr && st.ptr.y >= tp && st.ptr.y <= bt) {
           const onIg = st.ptr.x >= b.left - 4 && st.ptr.x <= b.right + 4 && st.ptr.y >= b.top - 4 && st.ptr.y <= b.bottom + 4;
