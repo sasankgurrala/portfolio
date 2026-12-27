@@ -18,7 +18,10 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; /* Android's default is a flash of blue; inherited by everything */
+}
 body {
   margin: 0;
   background: var(--paper);
@@ -38,6 +41,15 @@ mark { background: var(--ink); color: var(--paper); padding: 0 4px; }
 .muted { color: var(--muted); }
 .ta-r { text-align: right; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* taps leave no ring behind; keyboard focus keeps its own */
+:focus:not(:focus-visible) { outline: none; }
+/* no double-tap zoom, so taps answer at once; pinch zoom still works */
+body { touch-action: manipulation; }
+/* photos answer to touch, never to text selection, dragging or the long-press menu */
+.tile, .fig .frame, .rail, .strip, .story__strip, .studio__photo .frame, .reel, .lightbox__stage {
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.fig img, .rail img, .strip img, .story__strip img, .studio__photo img, .lightbox__stage img { -webkit-user-drag: none; }
 ::selection { background: var(--ink); color: var(--paper); }
 
 /* custom cursor only on fine pointers */
@@ -145,7 +157,7 @@ body.is-leaving #app { opacity: 0; transform: translateY(8px); }
    --------------------------------------------------------- */
 .view--wall.is-current { position: fixed; inset: 0; overflow: hidden; }
 .wall { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
-.wall__rig { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.wall__rig { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform; }
 .tile {
   position: absolute; left: 0; top: 0; display: block;
   will-change: transform;
@@ -181,9 +193,12 @@ body.is-leaving #app { opacity: 0; transform: translateY(8px); }
 .wall.is-dragging .tile__cap, .wall.is-dragging .tile__ig { opacity: 0; }
 
 /* touch: swipe parallax and finger-sized Instagram target */
-.wall.is-touch .tile img { transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.12); }
+.wall.is-touch .tile img { transform: scale(1.12); }
 .wall.is-touch .tile__ig { padding: 12px 16px; margin-bottom: -9px; }
 .wall.is-touch .tile .face { transition: transform .6s var(--ease), opacity .6s var(--ease); }
+/* iPhone: an unseen native switch under the finger plays the system tick while dragging */
+.dial { position: absolute; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.dial input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: .01; accent-color: var(--paper); pointer-events: auto; touch-action: none; }
 html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-behavior: none; }
 
 /* intro: tiles gather from the centre */
@@ -262,7 +277,8 @@ html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-
   transition: clip-path 1.4s var(--ease), transform 1.8s var(--ease), filter .6s var(--ease);
 }
 .fig.is-in img { clip-path: inset(0 0 0 0); transform: scale(1); }
-.fig:hover img { filter: brightness(.94); }
+/* real hover only: on touch it would stick as a sudden darkening after a tap */
+@media (hover: hover) { .fig:hover img { filter: brightness(.94); } }
 .fig figcaption { margin-top: 8px; display: flex; justify-content: space-between; opacity: 0; transition: opacity .8s var(--ease) .6s; }
 .fig.is-in figcaption { opacity: 1; }
 .fig--align-r figcaption { flex-direction: row-reverse; }
@@ -286,7 +302,7 @@ html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-
 .rail a { display: block; width: 28px; position: relative; outline: 1px solid transparent; outline-offset: 2px; transition: outline-color .3s, opacity .3s; opacity: .55; }
 .rail a img { width: 28px; height: min(38px, calc((100vh - 190px) / var(--n, 12) - 3px)); object-fit: cover; }
 .rail a:hover { opacity: 1; }
-.rail a.is-active { opacity: 1; outline-color: var(--ink); }
+.rail a.is-active, .rail a:focus-visible { opacity: 1; outline-color: var(--ink); }
 .flip-ghost { position: fixed; z-index: 35; object-fit: cover; pointer-events: none; }
 
 /* ---------------------------------------------------------
@@ -400,7 +416,7 @@ html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-
 .lightbox.is-open { opacity: 1; }
 .lightbox__top, .lightbox__bottom { display: flex; justify-content: space-between; padding: 10px var(--pad); }
 .lightbox__close kbd { margin-left: 6px; }
-.lightbox__stage { position: relative; display: grid; place-items: center; padding: 6px 6vw; min-height: 0; }
+.lightbox__stage { touch-action: pan-y pinch-zoom; position: relative; display: grid; place-items: center; padding: 6px 6vw; min-height: 0; }
 .lightbox__stage img { max-width: 100%; max-height: calc(100vh - 110px); max-height: calc(100svh - 110px); width: auto; height: auto; object-fit: contain; transition: opacity .45s var(--ease), transform .6s var(--ease); }
 .lightbox__stage img.is-swap { opacity: 0; transform: scale(.985); }
 .lightbox__hit { position: absolute; top: 0; bottom: 0; width: 50%; }

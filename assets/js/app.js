@@ -16,6 +16,123 @@
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  /* ---------------------------------------------------------
+     Haptics — a crisp tick for every few millimetres of travel, like the
+     detents of a picker wheel. Closest thing each platform allows:
+     · Android: the Vibration API, while dragging and while coasting.
+     · iPhone (17.4+): Safari has no vibration, but a native switch plays the
+       system tick whenever a dragging finger crosses its middle. dial() lays
+       an invisible one over the wall and moves its middle past the finger.
+       Safari starts this ~0.2 s into a touch and stops when the finger lifts.
+     · Anything else, or reduced motion: silent.
+     --------------------------------------------------------- */
+  const haptics = (() => {
+    const STEP = 40;  // px of travel per tick
+    const GAP = 40;   // ms between ticks, so a hard flick purrs instead of buzzing
+    const PULSE = 8;  // ms
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const touch = !fine && navigator.maxTouchPoints > 0;
+    const canVibrate = touch && typeof navigator.vibrate === "function";
+    const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const canDial = touch && !canVibrate && apple && "switch" in HTMLInputElement.prototype;
+    let wheel = null, last = -1e4;
+
+    function tick() {
+      if (calm.matches || document.hidden) return;
+      const now = performance.now();
+      if (now - last < GAP) return;
+      if (wheel) { if (wheel.tick()) last = now; return; }
+      if (!canVibrate || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+      last = now;
+      try { navigator.vibrate(PULSE); } catch { /* feedback must never break the page */ }
+    }
+
+    // calls tick() each time a position has moved STEP px, in any direction
+    function detents() {
+      let ax = null, ay = 0;
+      return {
+        from(x, y) { ax = x; ay = y; },
+        to(x, y) {
+          if (ax === null) return this.from(x, y);
+          const d = Math.hypot(x - ax, y - ay);
+          if (d < STEP) return;
+          const k = Math.floor(d / STEP) * STEP / d;
+          ax += (x - ax) * k; ay += (y - ay) * k;
+          tick();
+        },
+      };
+    }
+
+    // iPhone only. The surface must already handle its own dragging (no native scroll).
+    function dial(surface, onTap) {
+      if (!canDial || calm.matches) return null;
+      const HOLD = 205; // Safari ignores the first 200 ms of a touch
+      const layer = document.createElement("div");
+      layer.className = "dial"; layer.setAttribute("aria-hidden", "true");
+      const make = () => {
+        const i = document.createElement("input");
+        i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
+        ["click", "input", "change"].forEach((t) => i.addEventListener(t, (e) => e.stopPropagation()));
+        return i;
+      };
+      let sw = make(), on = false, x = 0, x0 = 0, y0 = 0, t0 = 0, down = false, crossed = false, pending = false;
+      layer.append(sw); surface.append(layer);
+      // Keep the finger inside the switch's current half, or in the other one when a tick is due.
+      // Until the first crossing Safari measures from where the touch began, so stay far clear.
+      const place = () => {
+        const far = !crossed && performance.now() - t0 > 180;
+        sw.style.left = `${x - (0.5 + (on ? 1 : -1) * (far ? 3 : 0.35)) * layer.clientWidth}px`;
+      };
+      layer.addEventListener("touchstart", (e) => {
+        if (e.touches.length > 1) { down = false; return; }
+        const p = e.touches[0];
+        x = x0 = p.clientX; y0 = p.clientY; t0 = performance.now();
+        on = sw.checked; down = true; crossed = pending = false;
+        place();
+      }, { passive: true });
+      layer.addEventListener("touchmove", (e) => {
+        if (!down) return;
+        x = e.touches[0].clientX;
+        place();
+        // Safari handles this same event next and plays the tick
+        if (pending) { pending = false; crossed = true; }
+      }, { passive: true });
+      const end = (e) => {
+        if (e.touches.length) return;
+        const p = e.changedTouches[0], tapped = down && e.type === "touchend" && Math.hypot(p.clientX - x0, p.clientY - y0) <= 6;
+        down = pending = false;
+        // a switch remembers its first touch for good, so each touch gets a new one
+        const old = sw;
+        setTimeout(() => {
+          if (down || old !== sw) return;
+          sw = make(); old.replaceWith(sw);
+        });
+        if (tapped) onTap(p.clientX, p.clientY);
+      };
+      layer.addEventListener("touchend", end, { passive: true });
+      layer.addEventListener("touchcancel", end, { passive: true });
+      wheel = {
+        tick() {
+          if (!down || pending || performance.now() - t0 < HOLD) return false;
+          on = !on; pending = true; place();
+          return true;
+        },
+      };
+      return layer;
+    }
+
+    // ordinary pages: follow native scrolling, but only when a finger started it
+    if (canVibrate) {
+      const roll = detents();
+      let byFinger = false;
+      addEventListener("touchstart", () => (byFinger = false), { passive: true });
+      addEventListener("touchmove", () => { if (!byFinger) { byFinger = true; roll.from(scrollX, scrollY); } }, { passive: true });
+      addEventListener("hashchange", () => (byFinger = false));
+      addEventListener("scroll", () => { if (byFinger) roll.to(scrollX, scrollY); }, { passive: true });
+    }
+    return { detents, dial };
+  })();
+
   /* every photograph, flattened, with its story */
   const ALL = [];
   STORIES.forEach((s, si) => s.images.forEach(([f, r], i) => ALL.push({ s, si, i, f, r })));
@@ -126,7 +243,10 @@
       tw: 100, th: 133, cw: 106, ch: 139,
       tiles: new Map(), running: false, active: false, intro: false,
       drag: null, moved: false, hover: null, keys: new Set(),
+      touched: false, bounds: "", last: 0,
     };
+    const roll = haptics.detents();
+    const loaded = new Set(); // photos already fetched: they return without fading in again
 
     function measure() {
       const vw = innerWidth;
@@ -154,7 +274,8 @@
       const face = document.createElement("div"); face.className = "face";
       const img = new Image();
       img.decoding = "async"; img.alt = ""; img.draggable = false;
-      img.onload = () => img.classList.add("is-loaded");
+      if (loaded.has(p.f)) img.classList.add("is-loaded");
+      img.onload = () => { loaded.add(p.f); img.classList.add("is-loaded"); };
       img.src = IMG(p.f, 480);
       face.appendChild(img); a.appendChild(face);
       const cap = document.createElement("span");
@@ -164,28 +285,34 @@
       ig.className = "tile__ig mono"; ig.textContent = IG_HANDLE + " ↗"; ig.setAttribute("aria-hidden", "true");
       a.appendChild(ig);
       a.style.width = st.tw + "px"; a.style.height = st.th + "px"; a.style.setProperty("--h", st.th + "px");
+      a.style.transform = `translate3d(${c * st.cw - st.tw / 2}px, ${r * st.ch - st.th / 2}px, 0)`;
+      a._img = img;
       return a;
     }
 
+    // tiles keep a fixed place on the rig; only the rig moves
     function layout() {
+      rig.style.transform = `translate3d(${st.ox}px, ${st.oy}px, 0)`;
       const vw = innerWidth, vh = innerHeight;
       const c0 = Math.floor((-vw / 2 - st.ox) / st.cw) - 1, c1 = Math.ceil((vw / 2 - st.ox) / st.cw) + 1;
       const r0 = Math.floor((-vh / 2 - st.oy) / st.ch) - 1, r1 = Math.ceil((vh / 2 - st.oy) / st.ch) + 1;
+      const fresh = [], bounds = [c0, c1, r0, r1].join();
+      if (bounds === st.bounds) return fresh;
+      st.bounds = bounds;
       const seen = new Set();
-      const fresh = [];
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const key = c + "," + r; seen.add(key);
-        let t = st.tiles.get(key);
-        if (!t) { t = makeTile(c, r); st.tiles.set(key, t); rig.appendChild(t); fresh.push([t, c, r]); }
-        const x = c * st.cw + st.ox - st.tw / 2, y = r * st.ch + st.oy - st.th / 2;
-        t.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        if (st.tiles.has(key)) continue;
+        const t = makeTile(c, r);
+        st.tiles.set(key, t); rig.appendChild(t); fresh.push([t, c, r]);
       }
       for (const [k, t] of st.tiles) if (!seen.has(k)) { t.remove(); st.tiles.delete(k); }
       return fresh;
     }
 
     function rebuild(intro) {
-      st.snap = null;
+      st.snap = null; st.bounds = "";
+      if (!fine) clearHover();
       for (const t of st.tiles.values()) t.remove();
       st.tiles.clear();
       measure();
@@ -203,36 +330,57 @@
         requestAnimationFrame(() => requestAnimationFrame(() => fresh.forEach(([t]) => t.classList.add("is-go"))));
         setTimeout(() => { $$(".tile.is-intro", rig).forEach((t) => t.classList.remove("is-intro", "is-go")); st.intro = false; }, 2600);
       }
+      wake();
     }
 
-    function frame() {
+    // the loop sleeps when nothing moves and any input wakes it
+    function wake() {
+      if (!st.active || st.running) return;
+      st.running = true; st.last = 0; requestAnimationFrame(frame);
+    }
+    function atRest() {
+      if (st.drag || st.intro || st.keys.size) return false;
+      if (Math.abs(st.vx) > 0.02 || Math.abs(st.vy) > 0.02) return false;
+      if (Math.abs(st.tx - st.ox) > 0.05 || Math.abs(st.ty - st.oy) > 0.05) return false;
+      return fine || (!!st.hover && Math.abs(pxLast) < 0.15 && Math.abs(pyLast) < 0.15);
+    }
+
+    function frame(now) {
       if (!st.active) { st.running = false; return; }
+      // f = how many 60 Hz frames have passed, so motion feels the same at 60, 90 or 120 Hz
+      const f = st.last ? Math.min(3, Math.max(0.1, (now - st.last) / (1000 / 60))) : 1;
+      st.last = now;
       // keyboard impulse
-      const kspeed = 1.6;
+      const kspeed = 1.6 * f;
       if (st.keys.has("ArrowLeft")) st.vx += kspeed;
       if (st.keys.has("ArrowRight")) st.vx -= kspeed;
       if (st.keys.has("ArrowUp")) st.vy += kspeed;
       if (st.keys.has("ArrowDown")) st.vy -= kspeed;
-      if (!st.drag) { st.tx += st.vx; st.ty += st.vy; st.vx *= 0.92; st.vy *= 0.92; }
+      if (!st.drag) { const k = Math.pow(0.92, f); st.tx += st.vx * f; st.ty += st.vy * f; st.vx *= k; st.vy *= k; }
       if (!fine && !st.drag && !st.intro) settle();
       const dx = st.tx - st.ox, dy = st.ty - st.oy;
       let mx = 0, my = 0;
       if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
-        mx = dx * (st.drag ? 0.5 : 0.16); my = dy * (st.drag ? 0.5 : 0.16);
+        const k = 1 - Math.pow(st.drag ? 0.5 : 0.84, f);
+        mx = dx * k; my = dy * k;
         st.ox += mx; st.oy += my;
         layout();
         if (fine && !st.drag && st.ptr) hitTest();
       }
-      if (!fine) parallax(mx, my);
+      if (!fine) { parallax(mx / f, my / f, f); if (st.touched) roll.to(st.ox, st.oy); }
+      if (atRest()) { st.running = false; return; }
       requestAnimationFrame(frame);
     }
 
     /* ---- touch: no hover, so the frame that comes to rest in the centre takes the spotlight ---- */
     const centreKey = (x, y) => [Math.round(-x / st.cw), Math.round(-y / st.ch)];
+    // ticks follow the wall only while a person is moving it, never the intro
+    function byHand() { if (!fine && !st.touched) { st.touched = true; roll.from(st.ox, st.oy); } }
     function focusTile(c, r) {
       st.tx = -c * st.cw; st.ty = -r * st.ch; st.vx = st.vy = 0;
       st.snap = [c, r];
       if (st.hover && st.hover.dataset.key !== c + "," + r) clearHover();
+      wake();
     }
     function settle() {
       const coasting = Math.abs(st.vx) > 0.35 || Math.abs(st.vy) > 0.35;
@@ -241,28 +389,33 @@
       if (!st.snap) focusTile(...centreKey(st.tx, st.ty));
       if (Math.hypot(st.tx - st.ox, st.ty - st.oy) < 8) {
         const t = st.tiles.get(st.snap[0] + "," + st.snap[1]);
-        if (t) setHover(t);
+        if (t && t !== st.hover) {
+          setHover(t);
+          st.touched = false;
+        }
       }
     }
     // photos drift a little against the swipe, like looking through a window
     let pxLast = 0, pyLast = 0;
-    function parallax(mx, my) {
+    function parallax(mx, my, f) {
       const lim = st.tw * 0.05;
       const px = Math.max(-lim, Math.min(lim, -mx * 0.35)), py = Math.max(-lim, Math.min(lim, -my * 0.35));
-      const sx = pxLast + (px - pxLast) * 0.2, sy = pyLast + (py - pyLast) * 0.2;
-      if (Math.abs(sx - pxLast) < 0.02 && Math.abs(sy - pyLast) < 0.02) return;
+      const k = 1 - Math.pow(0.8, f);
+      const sx = pxLast + (px - pxLast) * k, sy = pyLast + (py - pyLast) * k;
+      if (Math.abs(px - pxLast) < 0.1 && Math.abs(py - pyLast) < 0.1) return;
       pxLast = sx; pyLast = sy;
-      rig.style.setProperty("--px", sx.toFixed(2) + "px");
-      rig.style.setProperty("--py", sy.toFixed(2) + "px");
+      // set on each photo: a variable on the rig would restyle every element of the wall
+      const v = `${sx.toFixed(2)}px ${sy.toFixed(2)}px`;
+      for (const t of st.tiles.values()) t._img.style.translate = v;
     }
 
     function start(intro) {
       st.active = true;
       document.body.style.overflow = "hidden";
       if (!st.tiles.size || intro) rebuild(intro);
-      if (!st.running) { st.running = true; requestAnimationFrame(frame); }
+      wake();
     }
-    function stop() { st.active = false; document.body.style.overflow = ""; clearHover(); }
+    function stop() { st.active = false; st.drag = null; st.touched = false; el.classList.remove("is-dragging"); document.body.style.overflow = ""; clearHover(); }
 
     /* hover spotlight: the 8 neighbours step aside so one frame stands alone */
     const RING = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
@@ -319,40 +472,64 @@
       st.ptr = { x: e.clientX, y: e.clientY };
       if (fine && !st.drag && st.active) hitTest();
     }, { passive: true });
-    el.addEventListener("pointerleave", () => { st.ptr = null; clearHover(); });
+    el.addEventListener("pointerleave", () => {
+      st.ptr = null;
+      if (fine) clearHover(); // lifting a finger also "leaves": keep the spotlight steady
+    });
     rig.addEventListener("pointerout", recheck);
 
     /* drag */
     el.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      st.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now() };
+      if (e.button !== 0 || !e.isPrimary) return;
+      st.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: e.timeStamp };
       st.moved = false; st.vx = st.vy = 0;
+      wake();
     });
     addEventListener("pointermove", (e) => {
-      if (!st.drag) return;
+      if (!st.drag || e.pointerId !== st.drag.id) return;
       const dx = e.clientX - st.drag.lx, dy = e.clientY - st.drag.ly;
       st.drag.lx = e.clientX; st.drag.ly = e.clientY;
       st.tx += dx; st.ty += dy;
-      st.vx = st.vx * 0.5 + dx * 0.5; st.vy = st.vy * 0.5 + dy * 0.5;
+      // speed per 60 Hz frame, whatever rate the screen reports touches at
+      const f = Math.min(3, Math.max(0.25, (e.timeStamp - st.drag.t) / (1000 / 60))), k = Math.pow(0.5, f);
+      st.drag.t = e.timeStamp;
+      st.vx = st.vx * k + (dx / f) * (1 - k); st.vy = st.vy * k + (dy / f) * (1 - k);
       if (!st.moved && Math.hypot(e.clientX - st.drag.x, e.clientY - st.drag.y) > 6) {
-        st.moved = true; el.classList.add("is-dragging"); clearHover();
+        st.moved = true; byHand(); st.snap = null; el.classList.add("is-dragging"); clearHover();
       }
     }, { passive: true });
-    addEventListener("pointerup", () => {
-      if (!st.drag) return;
+    const release = (e) => {
+      if (!st.drag || e.pointerId !== st.drag.id) return;
       st.drag = null; el.classList.remove("is-dragging");
-      st.vx *= 1.4; st.vy *= 1.4;
-    });
-    el.addEventListener("click", (e) => { if (st.moved) { e.preventDefault(); st.moved = false; } }, true);
+      const k = e.type === "pointercancel" ? 0 : 1.4; // taken over by the system: stop, don't fling
+      st.vx *= k; st.vy *= k;
+      wake();
+    };
+    addEventListener("pointerup", release);
+    addEventListener("pointercancel", release);
+    const dial = haptics.dial(el, (x, y) => { if (tap(x, y)) open(x, y); });
+    const onDial = (e) => !!dial && dial.contains(e.target); // the dial reports its own taps
+    el.addEventListener("click", (e) => { if (onDial(e)) return; if (st.moved) { e.preventDefault(); st.moved = false; } }, true);
     // touch: the first tap brings a frame to the centre and lights it, the second opens it
-    el.addEventListener("click", (e) => {
-      if (fine || e.defaultPrevented) return;
-      const t = e.target.closest(".tile");
-      if (t && t === st.hover) return; // open the story, or the Instagram tag
-      e.preventDefault(); e.stopPropagation();
-      const x = e.clientX - innerWidth / 2 - st.ox, y = e.clientY - innerHeight / 2 - st.oy;
+    let lastTap = -1e4;
+    function tap(px, py) { // true when the tap should open what is under it
+      // the second half of a double tap would land on a photo that is still moving
+      const now = performance.now(), twice = now - lastTap < 300;
+      lastTap = now;
+      if (twice) return false;
+      const x = px - innerWidth / 2 - st.ox, y = py - innerHeight / 2 - st.oy;
+      if (st.hover && document.elementsFromPoint(px, py).some((n) => n.closest(".tile") === st.hover)) return true;
       const c = Math.round(x / st.cw), r = Math.round(y / st.ch);
-      if (st.tiles.has(c + "," + r)) focusTile(c, r);
+      if (st.tiles.has(c + "," + r)) { byHand(); focusTile(c, r); }
+      return false;
+    }
+    function open(px, py) {
+      if (document.elementsFromPoint(px, py).some((n) => n.closest(".tile__ig"))) window.open(C.instagram, "_blank", "noopener");
+      else location.hash = st.hover.getAttribute("href");
+    }
+    el.addEventListener("click", (e) => {
+      if (fine || e.defaultPrevented || onDial(e)) return;
+      if (!tap(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     el.addEventListener("dragstart", (e) => e.preventDefault());
 
@@ -361,9 +538,10 @@
       e.preventDefault();
       const m = e.deltaMode === 1 ? 30 : 1;
       st.tx -= e.deltaX * m * 0.9; st.ty -= e.deltaY * m * 0.9;
+      wake();
     }, { passive: false });
 
-    addEventListener("keydown", (e) => { if (st.active && e.key.startsWith("Arrow")) { e.preventDefault(); st.keys.add(e.key); } });
+    addEventListener("keydown", (e) => { if (st.active && e.key.startsWith("Arrow")) { e.preventDefault(); st.keys.add(e.key); wake(); } });
     addEventListener("keyup", (e) => st.keys.delete(e.key));
     addEventListener("blur", () => st.keys.clear());
 
@@ -410,7 +588,7 @@
      STORY
      ========================================================= */
   const storyEl = $("#story"), rail = $("#rail");
-  let storyIO = null, figIO = null, flipTimer = null, storyCurrent = null;
+  let storyIO = null, figIO = null, flipTimer = null, storyCurrent = null, flip = null;
 
   // editorial placements on a 12-col grid (desktop) and 6-col grid (mobile)
   const SLOTS = [
@@ -512,7 +690,7 @@
   function flipToRail(animate) {
     clearTimeout(flipTimer);
     const strip = $("#headStrip");
-    if (!strip || rail.classList.contains("is-on")) return;
+    if (!strip || flip === strip || rail.classList.contains("is-on")) return; // already on its way
     const from = $$("img", strip);
     const to = $$("a img", rail);
     const visible = strip.getBoundingClientRect().bottom > 0;
@@ -521,6 +699,7 @@
       strip.style.visibility = "hidden";
       return;
     }
+    flip = strip;
     const ghosts = from.map((im, i) => {
       const a = im.getBoundingClientRect(), b = to[i].getBoundingClientRect();
       const g = im.cloneNode(); g.className = "flip-ghost";
@@ -534,8 +713,11 @@
     });
     strip.style.visibility = "hidden";
     Promise.all(ghosts.map((x) => x.anim.finished)).then(() => {
-      rail.style.transition = "none"; rail.classList.add("is-on");
-      requestAnimationFrame(() => (rail.style.transition = ""));
+      if (strip.isConnected) {
+        rail.style.transition = "none"; rail.classList.add("is-on");
+        requestAnimationFrame(() => (rail.style.transition = ""));
+      }
+      if (flip === strip) flip = null;
       ghosts.forEach((x) => x.g.remove());
     });
   }
@@ -559,25 +741,51 @@
      ========================================================= */
   const lightbox = (() => {
     const box = $("#lightbox"), img = $("#lbImg");
-    let s = null, i = 0, open = false;
-    function show(n, swap) {
+    let s = null, i = 0, open = false, req = 0, openedAt = 0;
+    const src = (j) => IMG(s.images[(j + s.images.length) % s.images.length][0], 2200);
+    // a photo is only revealed once decoded, and only the latest request wins
+    async function reveal(id, url) {
+      img.src = url;
+      try { await img.decode(); } catch { /* replaced or failed: nothing to wait for */ }
+      if (id === req) img.classList.remove("is-swap");
+    }
+    async function show(n, swap) {
+      const id = ++req;
       i = (n + s.images.length) % s.images.length;
-      const [f] = s.images[i];
-      const set = () => {
-        img.src = IMG(f, 2200);
+      const url = src(i);
+      const text = () => {
         img.alt = `${s.title} — frame ${i + 1}`;
         $("#lbFig").textContent = `Fig. ${s.num}.${pad(i + 1)}`;
         $("#lbTitle").textContent = `${s.title} — ${s.subtitle}`;
         $("#lbCount").textContent = `${pad(i + 1)} / ${pad(s.images.length)}`;
       };
-      if (!swap) return set();
-      img.classList.add("is-swap");
-      setTimeout(() => { set(); img.onload = () => img.classList.remove("is-swap"); if (img.complete) img.classList.remove("is-swap"); }, 220);
+      const big = new Image(); big.src = url;
+      if (swap) {
+        img.classList.add("is-swap");
+        await wait(220);
+        if (id !== req) return;
+        text();
+      } else {
+        text();
+        // on touch, open on the copy already on the page, then sharpen it in place
+        const page = $(`#fig-${i + 1} img`);
+        const ready = !fine && page && page.complete && page.naturalWidth && !/-480\./.test(page.currentSrc);
+        if (ready) {
+          img.classList.remove("is-swap"); img.src = page.currentSrc;
+          try { await big.decode(); } catch { return; }
+          if (id !== req) return;
+        } else { img.classList.add("is-swap"); }
+      }
+      await reveal(id, url);
       // warm the neighbours
-      [i + 1, i - 1].forEach((j) => { const p = s.images[(j + s.images.length) % s.images.length]; new Image().src = IMG(p[0], 2200); });
+      if (id === req && !(navigator.connection && navigator.connection.saveData)) [i + 1, i - 1].forEach((j) => { new Image().src = src(j); });
     }
+    // a double tap on a photo would otherwise open the viewer and skip a frame
+    const step = (d) => { if (performance.now() - openedAt > 350) show(i + d, true); };
+    let hideTimer = null;
     function openBox(story, n) {
-      s = story; open = true; box.hidden = false;
+      s = story; open = true; openedAt = performance.now(); box.hidden = false;
+      clearTimeout(hideTimer);
       show(n, false);
       requestAnimationFrame(() => box.classList.add("is-open"));
       document.documentElement.style.overflow = "hidden";
@@ -588,11 +796,11 @@
       document.documentElement.style.overflow = "";
       const fig = $(`#fig-${i + 1}`);
       if (fig && route.view === "story") fig.scrollIntoView({ block: "center" });
-      setTimeout(() => (box.hidden = true), 500);
+      hideTimer = setTimeout(() => (box.hidden = true), 500);
     }
     $("#lbPrev").dataset.cursor = "Prev"; $("#lbNext").dataset.cursor = "Next";
-    $("#lbPrev").onclick = () => show(i - 1, true);
-    $("#lbNext").onclick = () => show(i + 1, true);
+    $("#lbPrev").onclick = () => step(-1);
+    $("#lbNext").onclick = () => step(1);
     $("#lbClose").onclick = close;
     addEventListener("keydown", (e) => {
       if (!open) return;
@@ -601,7 +809,12 @@
     });
     // swipe
     let sx = null;
-    $("#lbStage").addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
+    $("#lbStage").addEventListener("touchstart", (e) => {
+      // pinching, or moving around a zoomed photo, is not a swipe
+      const zoomed = window.visualViewport && visualViewport.scale > 1.05;
+      sx = e.touches.length > 1 || zoomed ? null : e.touches[0].clientX;
+    }, { passive: true });
+    $("#lbStage").addEventListener("touchcancel", () => (sx = null));
     $("#lbStage").addEventListener("touchend", (e) => {
       if (sx == null) return;
       const dx = e.changedTouches[0].clientX - sx; sx = null;
