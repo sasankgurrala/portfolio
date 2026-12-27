@@ -67,9 +67,21 @@ mark { background: var(--ink); color: var(--paper); padding: 0 4px; }
 .wordmark sup, .loader__mark sup, .studio__mark sup { font-size: .42em; vertical-align: top; position: relative; top: .1em; margin-left: 1px; }
 
 .nav { display: flex; gap: 6px; justify-self: center; }
-.nav a { padding: 2px 5px; background: var(--paper); transition: background .25s, color .25s; white-space: nowrap; }
-.nav a:hover { background: var(--paper-2); }
-.nav a.is-active { background: var(--ink); color: var(--paper); }
+.nav > a, .nav__btn { padding: 2px 5px; background: var(--paper); transition: background .25s, color .25s; white-space: nowrap; }
+.nav > a:hover, .nav__btn:hover { background: var(--paper-2); }
+.nav > a.is-active, .nav__btn[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+.nav__contact { position: relative; }
+.contact {
+  position: absolute; right: 0; top: calc(100% + 6px); width: max-content; max-width: calc(100vw - 2 * var(--pad));
+  background: var(--paper); border: 1px solid var(--ink); animation: contactIn .35s var(--ease);
+}
+.contact[hidden] { display: none; }
+.contact a { display: block; padding: 10px 12px; transition: background .25s, color .25s; }
+.contact a + a { border-top: 1px solid var(--line); }
+.contact small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.contact b { font-weight: 400; text-transform: none; overflow-wrap: anywhere; }
+.contact a:hover, .contact a:focus-visible { background: var(--ink); color: var(--paper); }
+@keyframes contactIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 .clock { justify-self: end; background: var(--paper); padding: 2px 4px; white-space: nowrap; }
 
@@ -426,7 +438,7 @@ html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-
 
 @media (max-width: 820px) {
   :root { --pad: 12px; }
-  .nav a span { display: none; }
+  .nav > a span, .nav__btn span { display: none; }
   .clock .js-city { display: none; }
   .bar__mid { display: none; }
   .archive { padding-top: 96px; }
@@ -462,11 +474,23 @@ html:has(.view--wall.is-current), body:has(.view--wall.is-current) { overscroll-
   .bar--top { grid-template-columns: auto 1fr; }
   .clock { display: none; }
   .nav { gap: 2px; justify-self: end; }
-  .nav a { padding: 2px 4px; }
+  .nav > a, .nav__btn { padding: 2px 4px; }
   .clock { font-size: 11px; }
   .bar__right .toggle { padding: 2px 3px; }
   .dossier__row, .form__row { grid-template-columns: 1fr; gap: 2px; }
   .studio__file { position: static; display: block; margin-top: 14px; }
+}
+
+/* four nav items beside the wordmark on small screens */
+@media (max-width: 540px) { .clock { display: none; } }
+@media (max-width: 400px) {
+  .wordmark { font-size: 16px; }
+  .nav { font-size: 11px; }
+  .nav > a, .nav__btn { padding: 2px 3px; }
+}
+@media (max-width: 350px) {
+  .wordmark { font-size: 13px; }
+  .nav { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

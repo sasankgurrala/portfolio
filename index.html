@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=15">
+  <link rel="stylesheet" href="assets/css/style.css?v=16">
   <link rel="preload" as="image" href="assets/img/vows-03-480.webp">
 </head>
 <body class="is-loading">
@@ -36,6 +36,13 @@
       <a href="#wall" data-nav="wall"><span>(A)</span> Wall</a>
       <a href="#archive" data-nav="archive"><span>(B)</span> Archive</a>
       <a href="#studio" data-nav="studio"><span>(C)</span> Studio</a>
+      <div class="nav__contact" id="navContact">
+        <button type="button" class="nav__btn" id="contactBtn" aria-expanded="false" aria-controls="contactPanel"><span>(D)</span> Contact</button>
+        <div class="contact" id="contactPanel" hidden>
+          <a class="js-ig" href="https://instagram.com/letthemcook.studio" target="_blank" rel="noopener"><small>Instagram</small><b class="js-ig-handle">@letthemcook.studio</b></a>
+          <a class="js-email" href="mailto:letthemcook.studio@gmail.com"><small>Email</small><b class="js-email-text">letthemcook.studio@gmail.com</b></a>
+        </div>
+      </div>
     </nav>
     <div class="clock mono"><span class="js-city">India</span> <span id="clock">00:00:00</span></div>
   </header>
@@ -190,6 +197,6 @@
   </noscript>
 
   <script src="assets/js/data.js?v=15"></script>
-  <script src="assets/js/app.js?v=15"></script>
+  <script src="assets/js/app.js?v=16"></script>
 </body>
 </html>

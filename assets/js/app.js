@@ -30,9 +30,19 @@
   $$(".js-city").forEach((el) => (el.textContent = C.city));
   $$(".js-tagline").forEach((el) => (el.textContent = C.tagline));
   $$(".js-count").forEach((el) => (el.textContent = numberWords[STORIES.length] || STORIES.length));
-  $$(".js-email").forEach((el) => { el.href = `mailto:${C.email}`; if (el.textContent.includes("@")) el.textContent = C.email; });
+  $$(".js-ig-handle").forEach((el) => (el.textContent = IG_HANDLE));
+  $$(".js-email-text").forEach((el) => (el.textContent = C.email));
+  $$(".js-email").forEach((el) => { el.href = `mailto:${C.email}`; if (!el.children.length && el.textContent.includes("@")) el.textContent = C.email; });
   $$(".js-ig").forEach((el) => (el.href = C.instagram));
   document.title = `${C.brand} — ${C.tagline}`;
+
+  /* (D) contact panel in the nav */
+  const contactBtn = $("#contactBtn"), contactPanel = $("#contactPanel");
+  function setContact(open) { contactPanel.hidden = !open; contactBtn.setAttribute("aria-expanded", String(open)); }
+  contactBtn.addEventListener("click", () => setContact(contactPanel.hidden));
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#navContact")) setContact(false); }, true);
+  $("#navContact").addEventListener("focusout", (e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setContact(false); });
+  addEventListener("hashchange", () => setContact(false));
 
   /* clock */
   const clockEl = $("#clock");
@@ -809,6 +819,7 @@
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (lightbox.isOpen) return lightbox.close();
+    if (!contactPanel.hidden) { setContact(false); contactBtn.focus(); return; }
     if (route.view === "story") location.hash = "#archive";
   });
 
