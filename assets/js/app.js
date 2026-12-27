@@ -17,27 +17,120 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ---------------------------------------------------------
-     Haptics — a light tick at meaningful moments on touch screens.
-     Silent where the Vibration API is missing (every iPhone browser),
-     before the first tap, in a hidden tab, or with reduced motion on.
+     Haptics — a crisp tick for every few millimetres of travel, like the
+     detents of a picker wheel. Closest thing each platform allows:
+     · Android: the Vibration API, while dragging and while coasting.
+     · iPhone (17.4+): Safari has no vibration, but a native switch plays the
+       system tick whenever a dragging finger crosses its middle. dial() lays
+       an invisible one over the wall and moves its middle past the finger.
+       Safari starts this ~0.2 s into a touch and stops when the finger lifts.
+     · Anything else, or reduced motion: silent.
      --------------------------------------------------------- */
-  const haptic = (() => {
+  const haptics = (() => {
+    const STEP = 40;  // px of travel per tick
+    const GAP = 40;   // ms between ticks, so a hard flick purrs instead of buzzing
+    const PULSE = 8;  // ms
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const supported = !fine && navigator.maxTouchPoints > 0 && typeof navigator.vibrate === "function";
-    const TICKS = { // pattern in ms, and the quiet time it needs since the last tick
-      settle: { p: 12, gap: 250 },
-      milestone: { p: 8, gap: 900 },
-      end: { p: [10, 70, 14], gap: 400 },
-    };
-    let last = -1e4;
-    return (kind) => {
-      if (!supported || calm.matches || document.hidden) return;
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-      const t = TICKS[kind], now = performance.now();
-      if (now - last < t.gap) return;
+    const touch = !fine && navigator.maxTouchPoints > 0;
+    const canVibrate = touch && typeof navigator.vibrate === "function";
+    const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const canDial = touch && !canVibrate && apple && "switch" in HTMLInputElement.prototype;
+    let wheel = null, last = -1e4;
+
+    function tick() {
+      if (calm.matches || document.hidden) return;
+      const now = performance.now();
+      if (now - last < GAP) return;
+      if (wheel) { if (wheel.tick()) last = now; return; }
+      if (!canVibrate || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
       last = now;
-      try { navigator.vibrate(t.p); } catch { /* never let feedback break the page */ }
-    };
+      try { navigator.vibrate(PULSE); } catch { /* feedback must never break the page */ }
+    }
+
+    // calls tick() each time a position has moved STEP px, in any direction
+    function detents() {
+      let ax = null, ay = 0;
+      return {
+        from(x, y) { ax = x; ay = y; },
+        to(x, y) {
+          if (ax === null) return this.from(x, y);
+          const d = Math.hypot(x - ax, y - ay);
+          if (d < STEP) return;
+          const k = Math.floor(d / STEP) * STEP / d;
+          ax += (x - ax) * k; ay += (y - ay) * k;
+          tick();
+        },
+      };
+    }
+
+    // iPhone only. The surface must already handle its own dragging (no native scroll).
+    function dial(surface, onTap) {
+      if (!canDial || calm.matches) return null;
+      const HOLD = 205; // Safari ignores the first 200 ms of a touch
+      const layer = document.createElement("div");
+      layer.className = "dial"; layer.setAttribute("aria-hidden", "true");
+      const make = () => {
+        const i = document.createElement("input");
+        i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
+        ["click", "input", "change"].forEach((t) => i.addEventListener(t, (e) => e.stopPropagation()));
+        return i;
+      };
+      let sw = make(), on = false, x = 0, x0 = 0, y0 = 0, t0 = 0, down = false, crossed = false, pending = false;
+      layer.append(sw); surface.append(layer);
+      // Keep the finger inside the switch's current half, or in the other one when a tick is due.
+      // Until the first crossing Safari measures from where the touch began, so stay far clear.
+      const place = () => {
+        const far = !crossed && performance.now() - t0 > 180;
+        sw.style.left = `${x - (0.5 + (on ? 1 : -1) * (far ? 3 : 0.35)) * layer.clientWidth}px`;
+      };
+      layer.addEventListener("touchstart", (e) => {
+        if (e.touches.length > 1) { down = false; return; }
+        const p = e.touches[0];
+        x = x0 = p.clientX; y0 = p.clientY; t0 = performance.now();
+        on = sw.checked; down = true; crossed = pending = false;
+        place();
+      }, { passive: true });
+      layer.addEventListener("touchmove", (e) => {
+        if (!down) return;
+        x = e.touches[0].clientX;
+        place();
+        // Safari handles this same event next and plays the tick
+        if (pending) { pending = false; crossed = true; }
+      }, { passive: true });
+      const end = (e) => {
+        if (e.touches.length) return;
+        const p = e.changedTouches[0], tapped = down && e.type === "touchend" && Math.hypot(p.clientX - x0, p.clientY - y0) <= 6;
+        down = pending = false;
+        // a switch remembers its first touch for good, so each touch gets a new one
+        const old = sw;
+        setTimeout(() => {
+          if (down || old !== sw) return;
+          sw = make(); old.replaceWith(sw);
+        });
+        if (tapped) onTap(p.clientX, p.clientY);
+      };
+      layer.addEventListener("touchend", end, { passive: true });
+      layer.addEventListener("touchcancel", end, { passive: true });
+      wheel = {
+        tick() {
+          if (!down || pending || performance.now() - t0 < HOLD) return false;
+          on = !on; pending = true; place();
+          return true;
+        },
+      };
+      return layer;
+    }
+
+    // ordinary pages: follow native scrolling, but only when a finger started it
+    if (canVibrate) {
+      const roll = detents();
+      let byFinger = false;
+      addEventListener("touchstart", () => (byFinger = false), { passive: true });
+      addEventListener("touchmove", () => { if (!byFinger) { byFinger = true; roll.from(scrollX, scrollY); } }, { passive: true });
+      addEventListener("hashchange", () => (byFinger = false));
+      addEventListener("scroll", () => { if (byFinger) roll.to(scrollX, scrollY); }, { passive: true });
+    }
+    return { detents, dial };
   })();
 
   /* every photograph, flattened, with its story */
@@ -150,8 +243,9 @@
       tw: 100, th: 133, cw: 106, ch: 139,
       tiles: new Map(), running: false, active: false, intro: false,
       drag: null, moved: false, hover: null, keys: new Set(),
-      touched: false, rolled: 0, bounds: "", last: 0,
+      touched: false, bounds: "", last: 0,
     };
+    const roll = haptics.detents();
     const loaded = new Set(); // photos already fetched: they return without fading in again
 
     function measure() {
@@ -273,22 +367,15 @@
         layout();
         if (fine && !st.drag && st.ptr) hitTest();
       }
-      if (!fine) { parallax(mx / f, my / f, f); milestone(mx, my); }
+      if (!fine) { parallax(mx / f, my / f, f); if (st.touched) roll.to(st.ox, st.oy); }
       if (atRest()) { st.running = false; return; }
       requestAnimationFrame(frame);
     }
 
-    // one light tick for each screenful a swipe travels, once its photos are in
-    function milestone(mx, my) {
-      if (!st.touched || st.snap) { st.rolled = 0; return; }
-      st.rolled += Math.hypot(mx / innerWidth, my / innerHeight);
-      if (st.rolled < 1) return;
-      const t = st.tiles.get(centreKey(st.ox, st.oy).join());
-      if (t && t._img.classList.contains("is-loaded")) { st.rolled = 0; haptic("milestone"); }
-    }
-
     /* ---- touch: no hover, so the frame that comes to rest in the centre takes the spotlight ---- */
     const centreKey = (x, y) => [Math.round(-x / st.cw), Math.round(-y / st.ch)];
+    // ticks follow the wall only while a person is moving it, never the intro
+    function byHand() { if (!fine && !st.touched) { st.touched = true; roll.from(st.ox, st.oy); } }
     function focusTile(c, r) {
       st.tx = -c * st.cw; st.ty = -r * st.ch; st.vx = st.vy = 0;
       st.snap = [c, r];
@@ -304,7 +391,7 @@
         const t = st.tiles.get(st.snap[0] + "," + st.snap[1]);
         if (t && t !== st.hover) {
           setHover(t);
-          if (st.touched) { st.touched = false; haptic("settle"); }
+          st.touched = false;
         }
       }
     }
@@ -408,7 +495,7 @@
       st.drag.t = e.timeStamp;
       st.vx = st.vx * k + (dx / f) * (1 - k); st.vy = st.vy * k + (dy / f) * (1 - k);
       if (!st.moved && Math.hypot(e.clientX - st.drag.x, e.clientY - st.drag.y) > 6) {
-        st.moved = true; st.touched = !fine; st.snap = null; el.classList.add("is-dragging"); clearHover();
+        st.moved = true; byHand(); st.snap = null; el.classList.add("is-dragging"); clearHover();
       }
     }, { passive: true });
     const release = (e) => {
@@ -420,21 +507,29 @@
     };
     addEventListener("pointerup", release);
     addEventListener("pointercancel", release);
-    el.addEventListener("click", (e) => { if (st.moved) { e.preventDefault(); st.moved = false; } }, true);
+    const dial = haptics.dial(el, (x, y) => { if (tap(x, y)) open(x, y); });
+    const onDial = (e) => !!dial && dial.contains(e.target); // the dial reports its own taps
+    el.addEventListener("click", (e) => { if (onDial(e)) return; if (st.moved) { e.preventDefault(); st.moved = false; } }, true);
     // touch: the first tap brings a frame to the centre and lights it, the second opens it
     let lastTap = -1e4;
-    el.addEventListener("click", (e) => {
-      if (fine || e.defaultPrevented) return;
+    function tap(px, py) { // true when the tap should open what is under it
       // the second half of a double tap would land on a photo that is still moving
       const now = performance.now(), twice = now - lastTap < 300;
       lastTap = now;
-      if (twice) { e.preventDefault(); e.stopPropagation(); return; }
-      const t = e.target.closest(".tile");
-      if (t && t === st.hover) return; // open the story, or the Instagram tag
-      e.preventDefault(); e.stopPropagation();
-      const x = e.clientX - innerWidth / 2 - st.ox, y = e.clientY - innerHeight / 2 - st.oy;
+      if (twice) return false;
+      const x = px - innerWidth / 2 - st.ox, y = py - innerHeight / 2 - st.oy;
+      if (st.hover && document.elementsFromPoint(px, py).some((n) => n.closest(".tile") === st.hover)) return true;
       const c = Math.round(x / st.cw), r = Math.round(y / st.ch);
-      if (st.tiles.has(c + "," + r)) { st.touched = true; focusTile(c, r); }
+      if (st.tiles.has(c + "," + r)) { byHand(); focusTile(c, r); }
+      return false;
+    }
+    function open(px, py) {
+      if (document.elementsFromPoint(px, py).some((n) => n.closest(".tile__ig"))) window.open(C.instagram, "_blank", "noopener");
+      else location.hash = st.hover.getAttribute("href");
+    }
+    el.addEventListener("click", (e) => {
+      if (fine || e.defaultPrevented || onDial(e)) return;
+      if (!tap(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     el.addEventListener("dragstart", (e) => e.preventDefault());
 
@@ -493,7 +588,7 @@
      STORY
      ========================================================= */
   const storyEl = $("#story"), rail = $("#rail");
-  let storyIO = null, figIO = null, endIO = null, flipTimer = null, storyCurrent = null, flip = null;
+  let storyIO = null, figIO = null, flipTimer = null, storyCurrent = null, flip = null;
 
   // editorial placements on a 12-col grid (desktop) and 6-col grid (mobile)
   const SLOTS = [
@@ -577,13 +672,6 @@
       if (pos) pos.textContent = `Fig. ${s.num}.${pad(i + 1)} / ${s.date}`;
     }), { rootMargin: "-45% 0px -45% 0px" });
     $$(".fig", storyEl).forEach((f) => storyIO.observe(f));
-
-    // one soft double tick on reaching the end of a story
-    endIO && endIO.disconnect();
-    endIO = new IntersectionObserver((es) => {
-      if (es.some((e) => e.isIntersecting)) { endIO.disconnect(); haptic("end"); }
-    }, { rootMargin: "0px 0px -40% 0px" });
-    endIO.observe($(".story__end", storyEl));
 
     storyCurrent = s;
     return s;
