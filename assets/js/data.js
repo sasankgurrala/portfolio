@@ -21,7 +21,7 @@ window.CONFIG = {
    ========================================================== */
 window.STORIES = [
   {
-    slug: "vows", num: "I",
+    slug: "vows", tone: "#7D604B", num: "I",
     title: "Pooja & Aditya",
     subtitle: "The Vows",
     category: "Wedding",
@@ -31,7 +31,7 @@ window.STORIES = [
     images: IMG.vows
   },
   {
-    slug: "silver", num: "II",
+    slug: "silver", tone: "#66625D", num: "II",
     title: "In Silver",
     subtitle: "Pooja & Aditya",
     category: "Candid",
@@ -41,7 +41,7 @@ window.STORIES = [
     images: IMG.silver
   },
   {
-    slug: "after-dark", num: "III",
+    slug: "after-dark", tone: "#756251", num: "III",
     title: "After Dark",
     subtitle: "The Reception",
     category: "Events",
@@ -51,7 +51,7 @@ window.STORIES = [
     images: IMG["after-dark"]
   },
   {
-    slug: "swetha", num: "IV",
+    slug: "swetha", tone: "#7F604B", num: "IV",
     title: "Swetha",
     subtitle: "An Editorial",
     category: "Portrait",
@@ -61,7 +61,7 @@ window.STORIES = [
     images: IMG.swetha
     },
   {
-    slug: "heirloom", num: "V",
+    slug: "heirloom", tone: "#8A5A4A", num: "V",
     title: "Heirloom",
     subtitle: "A Couture Study",
     category: "Fashion",
@@ -71,7 +71,7 @@ window.STORIES = [
     images: IMG.heirloom
   },
   {
-    slug: "silk-stage", num: "VI",
+    slug: "silk-stage", tone: "#756449", num: "VI",
     title: "Silk & Stage",
     subtitle: "Portraits",
     category: "Fashion",
@@ -81,7 +81,7 @@ window.STORIES = [
     images: IMG["silk-stage"]
   },
   {
-    slug: "onegolf", num: "VII",
+    slug: "onegolf", tone: "#70633F", num: "VII",
     title: "OneGolf",
     subtitle: "#OGTurns5",
     category: "Pubs & Breweries",
@@ -91,7 +91,7 @@ window.STORIES = [
     images: IMG.onegolf
   },
   {
-    slug: "off-duty", num: "VIII",
+    slug: "off-duty", tone: "#6B6746", num: "VIII",
     title: "Off Duty",
     subtitle: "A Portrait",
     category: "Portrait",
@@ -101,7 +101,7 @@ window.STORIES = [
     images: IMG["off-duty"]
   },
   {
-    slug: "cu2", num: "IX",
+    slug: "cu2", tone: "#70644F", num: "IX",
     title: "CU2",
     subtitle: "Behind the Bar",
     category: "Pubs & Breweries",

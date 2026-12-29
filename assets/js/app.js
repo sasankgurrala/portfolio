@@ -573,7 +573,7 @@
      ========================================================= */
   (function renderArchive() {
     $("#archiveRows").innerHTML = STORIES.map((s, si) => `
-      <a class="archive__row" role="row" href="#story/${s.slug}" style="transition-delay:${120 + si * 90}ms" data-cursor="Open — ${s.num}">
+      <a class="archive__row" role="row" href="#story/${s.slug}" style="transition-delay:${120 + si * 90}ms;--tone:${s.tone}" data-cursor="Open — ${s.num}">
         <span class="archive__num mono" role="cell">${s.num}</span>
         <span class="archive__name" role="cell">${s.title}<em>${s.subtitle}</em></span>
         <span class="archive__cat mono" role="cell">${s.category}<small>${s.sub}</small></span>
@@ -625,9 +625,10 @@
         </figure>`;
     }).join("");
 
+    storyEl.style.setProperty("--tone", s.tone);
     storyEl.innerHTML = `
       <header class="story__head">
-        <span class="mono muted reveal" style="margin-bottom:18px">Nº ${s.num} — ${s.category}</span>
+        <span class="mono story__label reveal" style="margin-bottom:18px">Nº ${s.num} — ${s.category}</span>
         <h2 class="story__title serif"><span class="line"><span>${s.title}</span></span></h2>
         <div class="story__meta mono reveal"><span>${s.subtitle}</span><span class="box">${s.date}</span><span>${pad(s.images.length)} frames</span></div>
         <div class="story__strip reveal" id="headStrip">
@@ -654,6 +655,7 @@
 
     // mobile grid columns
     applyMobileCols();
+    balanceStrip();
 
     // reveal figures
     figIO && figIO.disconnect();
@@ -684,7 +686,26 @@
       else if (f.dataset.gc) { f.style.gridColumn = f.dataset.gc; f.style.marginTop = f.dataset.mt; }
     });
   }
-  addEventListener("resize", () => { if (route.view === "story") applyMobileCols(); });
+  /* the header contact strip wraps into rows of near-equal length, so a long story never leaves a couple of frames stranded on a last line */
+  function balanceStrip() {
+    const strip = $("#headStrip");
+    if (!strip) return;
+    strip.style.maxWidth = "";
+    const imgs = $$("img", strip);
+    const h = parseFloat(getComputedStyle(imgs[0]).height) || 50;
+    const gap = 2;
+    const ws = imgs.map((im) => parseFloat(im.style.getPropertyValue("--r")) * h);
+    const avail = Math.min(strip.parentElement.getBoundingClientRect().width, 1100);
+    // lines the browser's greedy wrap would make at a given strip width
+    const lines = (max) => { let n = 1, x = 0; for (const w of ws) { const nx = x ? x + gap + w : w; if (nx > max && x) { n++; x = w; } else x = nx; } return n; };
+    const rows = lines(avail);
+    if (rows < 2) return;
+    // narrowest width that still needs no more rows: the most even split
+    let lo = Math.max(...ws), hi = avail;
+    while (hi - lo > 1) { const mid = (lo + hi) / 2; if (lines(mid) <= rows) hi = mid; else lo = mid; }
+    strip.style.maxWidth = Math.ceil(hi) + 1 + "px";
+  }
+  addEventListener("resize", () => { if (route.view === "story") { applyMobileCols(); balanceStrip(); } });
 
   /* contact strip flies into the left rail */
   function flipToRail(animate) {
